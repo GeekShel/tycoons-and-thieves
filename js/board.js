@@ -1,0 +1,36 @@
+// The flat board. It only draws what it is told; the 3D board of step 3 can take its place with the same calls.
+import { h, $, num } from './kit.js'; import { pic } from './pics.js';
+export const COL = { jet: '#c3202e', yacht: '#1d4fb4', van: '#c9760a', skyscraper: '#0d8a78', safe: '#1c7a3b', mask: '#8146cf' };
+const at = i => { const k = i % 9; return [[1, 10 - k], [1 + k, 1], [10, 1 + k], [10 - k, 10]][i / 9 | 0] }; // column, row; clockwise from the bottom left
+const wait = ms => new Promise(r => setTimeout(r, ms));
+export class Board {
+  constructor(T, root, onTap) {
+    this.T = T; this.root = root; this.cells = []; this.tok = [];
+    this.bd = h('div', { className: 'bd' }); T.spaces.forEach((x, i) => {
+      const [c, r] = at(i), side = i / 9 | 0, corner = i % 9 === 0, ct = T.cities[x.city];
+      const cell = h('button', { type: 'button', className: `c s${side} ${corner ? 'corner' : x.type}`, style: { 'grid-column': c, 'grid-row': r, ...(ct && { '--city': ct.hex }) }, 'aria-label': x.name + (x.price ? ', ' + x.price : ''), on: () => onTap(i) });
+      const im = (n, col = '#2a2018') => h('img', { src: pic(n, col), alt: '' });
+      if (corner) cell.append(im({ start: 'Start', jail: 'cuffs', safe: 'safehouse', busted: 'siren' }[x.type], x.type === 'busted' ? '#b91c33' : x.type === 'safe' ? '#0f6d55' : '#2a2018'), h('b', {}, { start: 'Start', jail: 'Jail', safe: 'Safe', busted: 'Busted!' }[x.type]));
+      else if (x.type === 'card') cell.append(im('crown', '#ffd27a'), h('u', {}, T.deck));
+      else { cell.append(h('div', { className: 'in' }, im(ct ? ct.name : x.name), h('u', {}, x.name), h('b', {}, num(x.price)))); if (ct) cell.append(h('div', { className: 'band' })) }
+      this.cells.push(cell); this.bd.append(cell);
+    });
+    this.mid = h('div', { className: 'mid' }); this.bd.append(this.mid); root.replaceChildren(this.bd);
+  }
+  setPlayers(P) { this.P = P; this.tok.forEach(t => t.remove()); this.tok = P.map(p => { const t = h('div', { className: 'tok', style: { '--k': COL[p.piece] } }, h('img', { src: pic(p.piece, '#fff'), alt: p.name })); this.bd.append(t); return t }) }
+  center(i) { const [c, r] = at(i), u = 100 / (8 + 2 * 1.36), f = n => n === 1 ? u * 1.36 / 2 : n === 10 ? 100 - u * 1.36 / 2 : u * 1.36 + (n - 1.5) * u; return [f(c), f(r)] }
+  place(V) { // pieces, sharing a space neatly
+    const by = {}; this.P.forEach((p, i) => { const t = this.tok[i]; t.hidden = !V.alive[i]; if (V.alive[i]) (by[V.pos[i]] ||= []).push(i); t.classList.toggle('now', V.turn === i); t.classList.toggle('jailed', !!V.jail[i]) });
+    for (const k in by) { const [x, y] = this.center(+k), L = by[k], n = L.length; L.forEach((i, j) => { const cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols), dx = (j % cols - (cols - 1) / 2) * (cols === 3 ? 3.5 : 4.4), dy = ((j / cols | 0) - (rows - 1) / 2) * 4.6; this.tok[i].style.left = x + dx + '%'; this.tok[i].style.top = y + dy + '%'; this.tok[i].style.setProperty('--z', n > 2 ? .8 : 1) }) }
+  }
+  land(i, l) { // owner, houses, mortgage
+    const c = this.cells[i]; if (!l) return; const o = l.o >= 0 ? this.P[l.o] : null; c.classList.toggle('owned', !!o); c.classList.toggle('mort', !!l.m); if (o) c.style.setProperty('--own', COL[o.piece]); else c.style.removeProperty('--own');
+    const b = c.querySelector('.band'); if (b) b.replaceChildren(...(l.h === 5 ? [h('i', { className: 'hotel' })] : Array.from({ length: l.h }, () => h('i', {}))));
+  }
+  mark(i) { this.cells.forEach((c, k) => c.classList.toggle('hot', k === i)) }
+  // the spaces a move shows: all of them up to 10, else the first five, Start, and the last five
+  static stops(path) { return path.length <= 10 ? path : path.filter((p, i) => i < 5 || i >= path.length - 5 || p === 0) }
+  async move(V, who, path, step, skip) { const st = Board.stops(path); this.tok[who].classList.add('go'); for (const p of st) { V.pos[who] = p; if (skip()) continue; this.place(V); this.follow(p); await wait(step) } V.pos[who] = path.at(-1); this.place(V); this.tok[who].classList.remove('go') }
+  follow(i) { if (!this.big) return; const r = this.root, [x, y] = this.center(i), w = this.bd.offsetWidth; r.scrollTo({ left: x / 100 * w - r.clientWidth / 2, top: y / 100 * w - r.clientHeight / 2, behavior: 'smooth' }) }
+  zoom(on, i) { this.big = on; this.root.classList.toggle('big', on); if (on) requestAnimationFrame(() => this.follow(i)) }
+}
