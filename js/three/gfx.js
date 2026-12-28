@@ -1,5 +1,5 @@
 // Drawing: renderer, light, room, materials, models and the camera. Draws only while something moves.
-import * as T from '../../lib/three.js';
+import * as T from '../../lib/three.js';import {TEX,AO,MODELS} from './list.js';
 const {GLTFLoader,MeshoptDecoder}=T;
 export {T};
 export const Q={low:{dpr:1.25,shadow:1024,phys:false,board:2048,refine:0,parts:.5},medium:{dpr:1.75,shadow:2048,phys:true,board:4096,refine:0,parts:.8},high:{dpr:2.5,shadow:4096,phys:true,board:4096,refine:14,parts:1}};
@@ -8,9 +8,6 @@ const S=G.scene;
 const tl=new T.TextureLoader();
 export const where={models:'models/',tex:'tex/'};
 export const loadTex=(n,srgb)=>new Promise((ok,no)=>tl.load(`${where.tex}${n}.webp`,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=false;t.anisotropy=8;G.tex[n]=t;ok(t)},undefined,()=>no(Error('picture '+n))));
-const TEX=[['walnut',1],['walnut_n'],['marble',1],['marbleblack',1],['leather_n'],['weave',1],['weave_n'],['brick',1],['brick_n'],['block',1],['block_n'],['roof',1],['roof_n'],['facade',1],['facade_e',1],['rough'],['smoke',1],['room',1]];
-const AO=['house','hotel','bank','jail','skyscraper','jet','yacht','van','police','safe','briefcase','wallet','cup','mask','bag'];
-const MODELS=['house','hotel','bank','jail','skyscraper','jet','yacht','van','police','safe','laptop','briefcase','dice','wallet','sign','coin','cup','glove','mask','bag'];
 export async function loadAll(on){let n=0;const N=TEX.length+AO.length+MODELS.length,tick=p=>p.then(v=>{on(++n/N);return v}),ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   await Promise.all([...TEX.map(([a,b])=>tick(loadTex(a,b))),...AO.map(a=>tick(loadTex(a+'_ao'))),...MODELS.map(m=>tick(new Promise((ok,no)=>ld.load(`${where.models}${m}.glb`,g=>{G.models[m]=g.scene;ok()},undefined,()=>no(Error('model '+m))))))])}
 /* what every surface is made of: c colour, r roughness, m metal, cc shiny coat, t picture, n bumps, rep repeats, e glow */

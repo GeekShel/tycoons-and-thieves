@@ -1,0 +1,6 @@
+// The pictures (1: a colour picture) and models that the 3D board needs. On its own, so they can be fetched before the 3D code runs.
+export const TEX=[['walnut',1],['walnut_n'],['marble',1],['marbleblack',1],['leather_n'],['weave',1],['weave_n'],['brick',1],['brick_n'],['block',1],['block_n'],['roof',1],['roof_n'],['facade',1],['facade_e',1],['rough'],['smoke',1],['room',1]];
+export const AO=['house','hotel','bank','jail','skyscraper','jet','yacht','van','police','safe','briefcase','wallet','cup','mask','bag'];
+export const MODELS=['house','hotel','bank','jail','skyscraper','jet','yacht','van','police','safe','laptop','briefcase','dice','wallet','sign','coin','cup','glove','mask','bag'];
+// fetches them all into the browser's own store while the intro plays, a few at a time. Only the network: nothing is unpacked yet
+export async function ahead(look,go=()=>true){const L=[...MODELS.map(m=>`${look.models}${m}.glb`),...TEX.map(([a])=>`${look.surfaces}${a}.webp`),...AO.map(a=>`${look.surfaces}${a}_ao.webp`)];const one=async()=>{for(let u;go()&&(u=L.shift());){const r=await fetch(u,{priority:'low'});if(/no-store/.test(r.headers.get('cache-control')||''))return void(L.length=0);await r.arrayBuffer()}};await Promise.all([1,2,3,4].map(()=>one().catch(()=>{})))}

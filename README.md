@@ -22,11 +22,12 @@ Plain JavaScript modules and three.js. There is no build step: any web server th
 - `js/rules.js`: every rule, no drawing. `js/computer.js`: the computer players. `js/table.js`: replays what happened and asks the players.
 - `js/three/`: the 3D board. `js/board.js`: a flat board for phones without 3D.
 - `js/net/`: linked play. `room.js` is the shared game, `link.js` and `mesh.js` the links, `vault.js` the split saves, `play.js` and `qr.js` the screens and codes.
+- `js/intro/`: the ShelGeek intro when the game opens. It runs by itself over the game while that loads.
 - `theme/made-up-cities.json`: places, prices, cards and pieces.
 - `sw.js`: keeps the whole game on the phone for playing offline.
 
 ## Making a new version
-Change the files, run `node tools/release.mjs 0.3.1` with the new version number, and commit. It writes the number on the title and the list of files for offline play, so players get the new version and download only what changed. Without this step, players who have the game keep the old one.
+Change the files, run `node tools/release.mjs 0.3.2` with the new version number, and commit. It writes the number on the title and the list of files for offline play, so players get the new version and download only what changed. Without this step, players who have the game keep the old one.
 
 ## Credits and licences
 See [CREDITS.md](CREDITS.md).

@@ -3,7 +3,10 @@
 <meta name="description" content="Buy it. Build it. Steal it. A property board game with crime cards for 2 to 6 players, on one phone or on several phones without internet.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b2a22">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/game.css"></head><body>
+<link rel="stylesheet" href="css/game.css"><link rel="modulepreload" href="lib/three.js">
+<script>/* the intro plays each time the game is opened, not when the same page loads again. A test page always plays it */
+try{const n=performance.getEntriesByType('navigation')[0]?.type;if(!/\.github\.io$/.test(location.hostname)||n!=='reload'&&n!=='back_forward')document.documentElement.classList.add('opening')}catch{}</script></head><body>
+<div id="intro"></div>
 <p id="load">Setting up the board</p>
 <div id="view"></div>
 <main id="front" hidden></main>
@@ -14,5 +17,6 @@
   <section id="panel" aria-live="polite"><div class="bar"><p id="say"></p><button type="button" id="zoom" class="b small soft">Zoom in</button><button type="button" id="menu" class="b small soft">Menu</button></div><div id="do"></div></section>
 </main>
 <div id="wait" hidden><p>Setting out the 3D board</p><div class="meter"><i id="bar"></i></div><button type="button" id="useflat" class="b" hidden>Play on the flat board</button></div>
+<script type="module" src="js/intro/open.js"></script>
 <script type="module" src="js/main.js"></script>
 </body></html>
