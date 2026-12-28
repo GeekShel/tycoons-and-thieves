@@ -1,6 +1,6 @@
 /* Tycoons & Thieves: keeps the whole game on the phone, so it opens with no internet and never mixes two versions.
    The list of files is written by tools/release.mjs. Only files that changed are downloaded again. */
-const VERSION = "0.4.3", FILES = {
+const VERSION = "1.0.0", FILES = {
   "audio/build.mp3": "1e0f6d8e4ff3",
   "audio/card.mp3": "14c7494e1384",
   "audio/cash.mp3": "c8ffa475768a",
@@ -60,7 +60,7 @@ const VERSION = "0.4.3", FILES = {
   "img/skyscraper.webp": "095b65a920e7",
   "img/van.webp": "01baf9ec8937",
   "img/yacht.webp": "3e0f85d73c73",
-  "js/app.js": "56c946d3eb83",
+  "js/app.js": "062f5410f159",
   "js/board.js": "6546e1e4a578",
   "js/computer.js": "a8c2639cbd64",
   "js/intro/draw.js": "837129c4d27e",
@@ -80,7 +80,7 @@ const VERSION = "0.4.3", FILES = {
   "js/pics.js": "f5476fec2f65",
   "js/rules.js": "100ba6f2adc6",
   "js/settings.js": "4257089e5696",
-  "js/setup.js": "c2e0ff834a56",
+  "js/setup.js": "2a96fbac4eea",
   "js/sound.js": "1c1b6729c8de",
   "js/table.js": "033f21e2deb7",
   "js/three/board.js": "049af6213079",
@@ -151,7 +151,7 @@ const VERSION = "0.4.3", FILES = {
   "tex/yacht_ao.webp": "8abbcb366a02",
   "theme/made-up-cities-40.json": "96acb8ae96f4",
   "theme/made-up-cities.json": "5d566366432c",
-  "index.html": "cf6c16295135",
+  "index.html": "ab0a13c70d40",
   "manifest.webmanifest": "44ad3c9498cc"
 };
 const CACHE = "tat-" + VERSION, LIST = "tat-files.json";

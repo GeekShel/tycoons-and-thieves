@@ -27,7 +27,7 @@ Plain JavaScript modules and three.js. There is no build step: any web server th
 - `sw.js`: keeps the whole game on the phone for playing offline.
 
 ## Making a new version
-Change the files, run `node tools/release.mjs 0.3.4` with the new version number, and commit. It writes the number on the title and the list of files for offline play, so players get the new version and download only what changed. Without this step, players who have the game keep the old one.
+Change the files, run `node tools/release.mjs 1.0.1` with the new version number, and commit. It writes the number on the title and the list of files for offline play, so players get the new version and download only what changed. Without this step, players who have the game keep the old one.
 
 ## Credits and licences
 See [CREDITS.md](CREDITS.md).
