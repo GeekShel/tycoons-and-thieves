@@ -7,7 +7,7 @@ export function words(T, s, e) {
     case 'turn': return own(N(e.who)) + ' turn';
     case 'dice': return `${N(e.who)} rolled ${e.d[0]} + ${e.d[1]}` + (e.d[0] === e.d[1] ? ', a double' : '');
     case 'cash': switch (e.why) {
-      case 'start': return `${N(e.to)} passed Start and collected ${num(e.n)}`; case 'rent': return `${N(e.from)} paid ${N(e.to)} ${num(e.n)} rent for ${S(e.pos)}`; case 'scam': return `The rent of ${num(e.n)} went to ${N(e.to)} instead`;
+      case 'start': return e.two ? `${N(e.to)} landed on Start and collected double: ${num(e.n)}` : `${N(e.to)} passed Start and collected ${num(e.n)}`; case 'rent': return `${N(e.from)} paid ${N(e.to)} ${num(e.n)} rent for ${S(e.pos)}`; case 'scam': return `The rent of ${num(e.n)} went to ${N(e.to)} instead`;
       case 'bail': return `${N(e.from)} paid ${num(e.n)} to leave jail`; case 'insurance': return `The bank paid ${N(e.to)} ${num(e.n)} insurance`; case 'back': return `${N(e.to)} got ${num(e.n)} back`; case 'trade': return `${N(e.from)} paid ${N(e.to)} ${num(e.n)}`;
       case 'pickpocket': case 'hack': return `${N(e.to)} took ${num(e.n)} from ${N(e.from)}`; case 'buy': case 'won': case 'build': case 'lift': return null; case 'broke': return e.to < 0 ? null : `${N(e.to)} got the last ${num(e.n)}`; case 'sold': return `${N(e.to)} got ${num(e.n)} for it`; case 'mortgage': return null;
       default: return e.to < 0 ? `${N(e.from)} paid ${num(e.n)}` : e.from < 0 ? `${N(e.to)} collected ${num(e.n)}` : `${N(e.from)} gave ${N(e.to)} ${num(e.n)}`;
@@ -18,7 +18,7 @@ export function words(T, s, e) {
     case 'mortgage': return e.m ? `${N(e.who)} mortgaged ${S(e.pos)}` : `${N(e.who)} lifted the mortgage on ${S(e.pos)}`;
     case 'waitsold': return `${N(e.who)} sold a waiting house`;
     case 'home': return `${N(e.who)} owns ${S(e.pos)}`; case 'norent': return `${S(e.pos)} is mortgaged, so no rent`;
-    case 'rest': return { start: `${N(e.who)} is on Start`, jail: `${N(e.who)} is just visiting the jail`, safe: `${N(e.who)} is in the Safe House. Nobody can rob them there` }[T.spaces[e.pos].type] || null;
+    case 'rest': return { start: s.cfg.double ? null : `${N(e.who)} is on Start`, jail: `${N(e.who)} is just visiting the jail`, safe: `${N(e.who)} is in the Safe House. Nobody can rob them there` }[T.spaces[e.pos].type] || null;
     case 'lap': return `${N(e.who)} has gone round once, and can be robbed from now on`;
     case 'jail': return { busted: `Busted! ${N(e.who)} goes to jail`, doubles: `Three doubles in a row. ${N(e.who)} goes to jail`, caught: `${N(e.who)} goes to jail`, detective: `${N(e.who)} goes to jail`, frame: `${N(e.who)} was framed and goes to jail` }[e.why] || `${N(e.who)} goes to jail`;
     case 'free': return { double: `A double! ${N(e.who)} leaves jail`, third: `Third miss. ${N(e.who)} must pay and leave jail`, lawyer: `${N(e.who)} used a Good lawyer and leaves jail`, detective: `${N(e.who)} goes free`, paid: null }[e.why];

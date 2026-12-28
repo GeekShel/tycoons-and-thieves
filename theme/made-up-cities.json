@@ -26,27 +26,33 @@
  "pieces": [
   {
    "id": "jet",
-   "name": "Private jet"
+   "name": "Private jet",
+   "logo": "M97 50 Q92 39 76 38 H36 L20 14 H8 L14 42 Q7 47 13 56 L38 60 L22 84 H36 L66 60 H86 Q96 58 97 50 Z M70 45 H80 Q86 46 88 50 H70 Z M40 45 H47 V51 H40 Z M52 45 H59 V51 H52 Z"
   },
   {
    "id": "yacht",
-   "name": "Luxury yacht"
+   "name": "Luxury yacht",
+   "logo": "M2 60 L98 53 Q90 86 72 88 H18 Q6 84 2 60 Z M14 55 L24 40 H68 L84 50 Z M34 36 L40 23 H56 L66 36 Z M45 19 V6 H50 V19 Z M30 46 H64 L67 50 H28 Z"
   },
   {
    "id": "van",
-   "name": "Getaway van"
+   "name": "Getaway van",
+   "logo": "M4 22 H66 Q73 22 77 28 L90 48 Q97 50 97 57 V74 H88 A12 12 0 0 0 64 74 H38 A12 12 0 0 0 14 74 H4 Z M66 31 H57 V48 H78 Z M26 66 a9 9 0 1 0 .1 0 Z M76 66 a9 9 0 1 0 .1 0 Z"
   },
   {
    "id": "skyscraper",
-   "name": "Skyscraper"
+   "name": "Skyscraper",
+   "logo": "M47 0 H53 V13 H63 V30 H76 V98 H24 V30 H37 V13 H47 Z M35 40 V50 H46 V40 Z M54 40 V50 H65 V40 Z M35 58 V68 H46 V58 Z M54 58 V68 H65 V58 Z M44 78 V98 H56 V78 Z"
   },
   {
    "id": "safe",
-   "name": "Open safe"
+   "name": "Open safe",
+   "logo": "M8 8 H92 V84 H82 V94 H67 V84 H33 V94 H18 V84 H8 Z M19 19 V73 H81 V19 Z M50 25 a21 21 0 1 0 .1 0 Z M50 38 a8 8 0 1 0 .1 0 Z"
   },
   {
    "id": "mask",
-   "name": "Robber’s mask"
+   "name": "Robber’s mask",
+   "logo": "M2 32 Q26 14 50 30 Q74 14 98 32 Q99 70 73 75 Q58 75 50 60 Q42 75 27 75 Q1 70 2 32 Z M16 45 Q28 35 42 49 Q30 62 16 45 Z M84 45 Q72 35 58 49 Q70 62 84 45 Z"
   }
  ],
  "look": {

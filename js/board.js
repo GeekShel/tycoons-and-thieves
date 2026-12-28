@@ -17,14 +17,17 @@ export class Board {
     });
     this.mid = h('div', { className: 'mid' }); this.bd.append(this.mid); root.replaceChildren(this.bd);
   }
-  setPlayers(P) { this.P = P; this.tok.forEach(t => t.remove()); this.tok = P.map(p => { const t = h('div', { className: 'tok', style: { '--k': COL[p.piece] } }, h('img', { src: pic(p.piece, '#fff'), alt: p.name })); this.bd.append(t); return t }) }
+  setPlayers(P) { this.P = P; this.mk?.forEach(m => m.remove()); this.mk = []; this.tok.forEach(t => t.remove()); this.tok = P.map(p => { const t = h('div', { className: 'tok', style: { '--k': COL[p.piece] } }, h('img', { src: pic(p.piece, '#fff'), alt: p.name })); this.bd.append(t); return t }) }
   center(i) { const [c, r] = at(i), u = 100 / (8 + 2 * 1.36), f = n => n === 1 ? u * 1.36 / 2 : n === 10 ? 100 - u * 1.36 / 2 : u * 1.36 + (n - 1.5) * u; return [f(c), f(r)] }
   place(V) { // pieces, sharing a space neatly
     const by = {}; this.P.forEach((p, i) => { const t = this.tok[i]; t.hidden = !V.alive[i]; if (V.alive[i]) (by[V.pos[i]] ||= []).push(i); t.classList.toggle('now', V.turn === i); t.classList.toggle('jailed', !!V.jail[i]) });
     for (const k in by) { const [x, y] = this.center(+k), L = by[k], n = L.length; L.forEach((i, j) => { const cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols), dx = (j % cols - (cols - 1) / 2) * (cols === 3 ? 3.5 : 4.4), dy = ((j / cols | 0) - (rows - 1) / 2) * 4.6; this.tok[i].style.left = x + dx + '%'; this.tok[i].style.top = y + dy + '%'; this.tok[i].style.setProperty('--z', n > 2 ? .8 : 1) }) }
   }
+  // the owner's badge stands on the green beside the land; those near a corner move over, so two sides don't meet there
+  beside(i) { const s = i / 9 | 0, k = i % 9, [x, y] = this.center(i), a = 16.4, m = k === 1 ? 3.9 : k === 2 ? 1.2 : k === 8 ? -3.9 : k === 7 ? -1.2 : 0; return [[a, y - m], [x + m, a], [100 - a, y + m], [x - m, 100 - a]][s] }
+  badge(i, o) { this.mk[i]?.remove(); this.mk[i] = null; if (!o) return; const [x, y] = this.beside(i); this.bd.append(this.mk[i] = h('div', { className: 'mk', style: { '--k': COL[o.piece], left: x + '%', top: y + '%' } }, h('img', { src: pic(o.piece, COL[o.piece]), alt: '' }))); this.mk[i].o = o.id }
   land(i, l) { // owner, houses, mortgage
-    const c = this.cells[i]; if (!l) return; const o = l.o >= 0 ? this.P[l.o] : null; c.classList.toggle('owned', !!o); c.classList.toggle('mort', !!l.m); if (o) c.style.setProperty('--own', COL[o.piece]); else c.style.removeProperty('--own');
+    const c = this.cells[i]; if (!l) return; const o = l.o >= 0 ? this.P[l.o] : null; c.classList.toggle('owned', !!o); c.classList.toggle('mort', !!l.m); if ((this.mk[i]?.o ?? -1) !== l.o) this.badge(i, o); if (o) c.style.setProperty('--own', COL[o.piece]); else c.style.removeProperty('--own');
     const b = c.querySelector('.band'); if (b) b.replaceChildren(...(l.h === 5 ? [h('i', { className: 'hotel' })] : Array.from({ length: l.h }, () => h('i', {}))));
   }
   mark(i) { this.cells.forEach((c, k) => c.classList.toggle('hot', k === i)) }

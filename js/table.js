@@ -125,13 +125,13 @@ async function play(ev, me) {
     if (e.e === 'dice' || e.e === 'stop') { await roll(e); if (e.e === 'stop') await wait(1000); continue }
     if (e.e === 'move') { const p = e.path; await B.move(V, e.who, p, opt.x * (opt.fast ? 150 : 300), () => skip || me !== alive); B.mark(p.at(-1)); await wait(200); continue }
     if (e.e === 'card' || e.e === 'secret') { await drawn(e); if (e.e === 'secret') { V.n[e.who]++; people_() } continue }
-    if (e.e === 'crime') scene(R.card(T, e.k).pic, 'crime'); if (e.e === 'blocked') scene('dog'); if (e.e === 'solved') scene('lens'); if (e.e === 'insured') scene('shield'); if (e.e === 'jail') scene('siren', 'crime');
+    if (e.e === 'crime') scene(R.card(T, e.k).pic, 'crime'); if (e.e === 'blocked') scene('dog'); if (e.e === 'solved') scene('lens'); if (e.e === 'insured') scene('shield'); if (e.e === 'jail') scene('siren', 'crime'); if (e.two && !quick) { $('#stage').replaceChildren(h('p', { className: 'extra' }, '+' + e.n)); snd.fx('chime', { v: .5 }) }
     if (e.e === 'cash') { if (e.from >= 0) V.cash[e.from] -= e.n; if (e.to >= 0) V.cash[e.to] += e.n; people_(e) } if (e.e === 'own') { V.land[e.pos].o = e.o; if (e.o < 0) { V.land[e.pos].h = 0; V.land[e.pos].m = false } B.land(e.pos, V.land[e.pos]); B.mark(e.pos) }
     if (e.e === 'house') { V.land[e.pos].h = e.h; B.land(e.pos, V.land[e.pos]); B.mark(e.pos) } if ((e.e === 'stolen' || e.e === 'burnt') && e.pos !== undefined) { V.land[e.pos].h = e.h; B.land(e.pos, V.land[e.pos]); B.mark(e.pos) } if (e.e === 'mortgage') { V.land[e.pos].m = e.m; B.land(e.pos, V.land[e.pos]) }
     if (e.e === 'jail') { V.pos[e.who] = 9; V.jail[e.who] = 1; B.place(V); B.mark(9); B.follow(9) } if (e.e === 'free') { V.jail[e.who] = 0; if (e.pos !== undefined) V.pos[e.who] = e.pos; B.place(V) } if (e.e === 'took') { V.n[e.who]--; V.n[e.by]++; people_(); if (here(e.by) && !(s.turn.cpu && s.turn.p === e.by)) { await wait(700); await peek(e.k, `${P(e.by).name} took a secret card from ${P(e.who).name}`, e.by); continue } }
     if (e.e === 'broke') { V.land.forEach((l, i) => { if (l && l.o === e.who && l.h) { l.h = 0; B.land(i, l) } }) }
     if (e.e === 'turn') { V.turn = e.who; left = s.cfg.timer * 1000; people_(); B.place(V); B.mark(V.pos[e.who]); B.follow(V.pos[e.who]) } if (e.e === 'timeup' || e.e === 'resume') left = s.cfg.timer * 1000;
-    if (w || e.e === 'cash') await wait(quick ? 60 : e.auto ? 200 : DUR[e.e] || 400);
+    if (w || e.e === 'cash') await wait(quick ? 60 : e.auto ? 200 : e.two ? 1800 : DUR[e.e] || 400);
   }
 }
 const PIP = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -162,7 +162,7 @@ function say() { const e = $('#say'); e.textContent = line; e.className = tint }
 const deedName = i => h('button', { type: 'button', className: 'link', on: () => space(i, sheetOpen()) }, T.spaces[i].name);
 const list = L => { const o = []; L.forEach((i, k) => { if (k) o.push(k === L.length - 1 ? ' and ' : ', '); o.push(deedName(i)) }); return o };
 function deed(i) {
-  const x = T.spaces[i], l = s.land[i], ct = T.cities[x.city]; if (!l) return h('p', {}, { start: `Collect ${T.bonus} each time you pass.`, jail: `Just visiting, unless you were sent here. To leave: pay ${T.bail}, use a Good lawyer, or roll a double.`, safe: 'Nobody can play a crime on you while you stand here.', busted: 'Go straight to jail.', card: `Draw the top card of the ${T.deck} deck.` }[x.type]);
+  const x = T.spaces[i], l = s.land[i], ct = T.cities[x.city]; if (!l) return h('p', {}, { start: s.cfg.double ? `Collect ${T.bonus} each time you pass, or ${T.bonus * 2} when you stop right here.` : `Collect ${T.bonus} each time you pass.`, jail: `Just visiting, unless you were sent here. To leave: pay ${T.bail}, use a Good lawyer, or roll a double.`, safe: 'Nobody can play a crime on you while you stand here.', busted: 'Go straight to jail.', card: `Draw the top card of the ${T.deck} deck.` }[x.type]);
   const rows = x.type === 'plot' ? [['Rent', x.rent[0]], ['With the full city', x.rent[0] * 2], ...[1, 2, 3, 4].map(n => [n + (n > 1 ? ' houses' : ' house'), x.rent[n]]), ['Hotel', x.rent[5]]] : x.type === 'transport' ? T.transport.map((r, n) => [`Owner has ${n + 1}`, r]) : [['Owner has one', `dice × ${T.utility[0]}`], ['Owner has both', `dice × ${T.utility[1]}`]];
   const now = l.o < 0 ? -1 : x.type === 'plot' ? l.h ? l.h + 1 : R.isFull(T, s, l.o, x.city) ? 1 : 0 : s.land.filter((y, k) => y && y.o === l.o && T.spaces[k].type === x.type).length - 1;
   return h('div', { className: 'deed' }, h('p', { className: 'own' }, l.o < 0 ? 'Not owned yet' : h('span', {}, 'Owned by ', h('b', {}, P(l.o).name), l.m ? '. Mortgaged, so no rent' : ''), ct && h('span', {}, `${ct.name}, each house ${ct.house}`)), h('table', {}, ...rows.map(([a, b], k) => h('tr', { className: k === now && !l.m ? 'now' : '' }, h('td', {}, a), h('td', {}, typeof b === 'number' ? coin(b) : b)))));

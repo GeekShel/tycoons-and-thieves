@@ -1,7 +1,7 @@
-// What stands on the board: houses, hotels, owners' pins, mortgage covers, pieces, dice, cards, and the things the scenes use.
+// What stands on the board: houses, hotels, owners' badges, mortgage covers, pieces, dice, cards, and the things the scenes use.
 // sync() sets all of it from the game, so a scene can only ever show a result, never change one.
 import {T,G,cam,model,mat,wake} from './gfx.js';
-import {at,B,W,DD,C,roundBox} from './board.js';
+import {at,B,W,DD,C,SIDE,roundBox} from './board.js';
 import {icon,F1,F2,face as cardFace,cardBack} from '../pics.js';
 import {lerp,E} from './time.js';
 import * as F from './fx.js';
@@ -16,9 +16,12 @@ export const moved=()=>{hp.dirty=true;wake()};
 export const spot=(i,k,n)=>{const p=at(i),o=(k-(n-1)/2)*.262,hz=p.side%2===0;return{x:p.bx+(hz?0:o),z:p.bz+(hz?o:0),r:p.side===0?-PI/2:p.side===2?PI/2:0}};
 export const HS={},HOT={},PIN={},HN={};
 export function houses(i,n){(HS[i]||[]).forEach(h=>h.on=false);HS[i]=[];HN[i]=n;if(HOT[i]){S.remove(HOT[i]);delete HOT[i]}if(n===5){const h=HOT[i]=model('hotel'),p=spot(i,0,1);h.position.set(p.x,0,p.z);h.rotation.y=p.r;S.add(h)}else for(let k=0;k<n;k++){const h=newHouse(),p=spot(i,k,n);h.position.set(p.x,0,p.z);h.rotation.y=p.r;HS[i].push(h)}moved()}
-// ---------- owner's mark: a round enamel pin in the player's colour ----------
-let pinG=null;export const pinAt=i=>{const p=at(i),hz=p.side%2===0;return{x:hz?p.x+p.ox*.70:p.x+.41,z:hz?p.z+.41:p.z+p.oz*.70}};
-export function owner(i,n){if(PIN[i]){S.remove(PIN[i]);delete PIN[i]}if(!n)return null;pinG??=[new T.CylinderGeometry(.092,.10,.026,30),new T.CylinderGeometry(.074,.074,.034,30)];const g=new T.Group(),a=new T.Mesh(pinG[0],mat('brass')),b=new T.Mesh(pinG[1],mat('livery',{col:COL[n]}));a.castShadow=b.castShadow=a.receiveShadow=true;a.position.y=.013;b.position.y=.015;g.add(a,b);const p=pinAt(i);g.position.set(p.x,0,p.z);g.n=n;S.add(g);PIN[i]=g;wake();return g}
+// ---------- owner's mark: a badge with the logo of the owner's piece in the player's colour, on the leather beside the land ----------
+// Beside it and not on it, so it never covers a name, a price, houses, a piece or the mortgage sheet, and always has the same light ground
+export const BR=.34;let badG=null;const badM={};
+export const pinAt=i=>{const p=at(i),k=p.i%(SIDE+1),o=DD/2+.07+BR,n=SIDE,s=k===1?.42:k===2?.14:k===n?-.42:k===n-1?-.14:0;return{x:p.x-p.ox*o+p.dx*s,z:p.z-p.oz*o+p.dz*s}}; // those near a corner move over, so two sides don't meet there
+const badge=n=>badM[n]??=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),dot=(r,f)=>{g.fillStyle=f;g.beginPath();g.arc(128,128,r,0,7);g.fill()};dot(128,COL[n]);dot(106,'#fffaf0');icon(g,n,128,128,150,COL[n]);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,roughness:.45,envMapIntensity:.5})})();
+export function owner(i,n){if(PIN[i]){S.remove(PIN[i]);delete PIN[i]}if(!n)return null;badG??=[new T.CylinderGeometry(BR+.022,BR+.03,.04,48),new T.CircleGeometry(BR,48).rotateX(-PI/2)];const g=new T.Group(),a=new T.Mesh(badG[0],mat('brass')),b=new T.Mesh(badG[1],badge(n));a.castShadow=a.receiveShadow=b.receiveShadow=true;a.position.y=.008;b.position.y=.0285;g.add(a,b);const p=pinAt(i);g.position.set(p.x,0,p.z);g.n=n;S.add(g);PIN[i]=g;wake();return g}
 // ---------- a mortgaged space is covered with a stamped sheet of smoked glass ----------
 const COV={};let covM=null,covG=null;
 export function cover(i,on){if(COV[i]&&!on){S.remove(COV[i]);delete COV[i];wake()}if(!on||COV[i])return COV[i];

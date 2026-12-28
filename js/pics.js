@@ -54,6 +54,8 @@ Object.assign(ICON,{
   handcuffs:g=>ICON.cuffs(g),
   hotel:g=>{p(g,'M16 24 H84 V92 H58 V74 H42 V92 H16 Z M26 34 V44 H38 V34 Z M44 34 V44 H56 V34 Z M62 34 V44 H74 V34 Z M26 52 V62 H38 V52 Z M44 52 V62 H56 V52 Z M62 52 V62 H74 V52 Z M10 12 H90 V20 H10 Z')},
   home:g=>{p(g,'M50 10 L92 48 H82 V90 H18 V48 H8 Z')}});
+// the pieces' logos come with the theme
+export const logos=L=>{for(const q of L)if(q.logo)ICON[q.id]=g=>p(g,q.logo)};
 export function icon(g,n,x,y,s,col,lw=5){const c=document.createElement('canvas');c.width=c.height=Math.ceil(s);const k=c.getContext('2d');k.scale(s/100,s/100);k.fillStyle=k.strokeStyle=col;k.lineWidth=lw;k.lineCap=k.lineJoin='round';(ICON[n]||ICON.coin)(k);g.drawImage(c,x-s/2,y-s/2)}
 export const F1='"Abril Fatface",Georgia,serif',F2='"Barlow Condensed","Arial Narrow",sans-serif';
 const TIER={Common:['#e3e8ed','#8a939d'],Uncommon:['#6fdca0','#1c7444'],Rare:['#7dbbff','#164f98'],Legendary:['#ffdc78','#ad7610']};

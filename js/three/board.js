@@ -1,6 +1,6 @@
 // The board: where each space is, the stone tiles with their lettering, the leather middle, the frame and the table.
 import {T,G,Q,mat,model} from './gfx.js';import {icon,halves,crackLine,cardBack,F1,F2} from '../pics.js';
-export const C=1.72,W=1.06,DD=1.72,H=C+W*4,BAND=.40; // corner, space width, space depth, half the board, coloured band
+export const SIDE=8,C=1.72,W=1.06,DD=1.72,H=C+W*SIDE/2,BAND=.40; // corner, space width, space depth, half the board, coloured band
 export let B=null;export const setBoard=b=>{B=b;DECK=b.deck};
 const N=36,m=H-DD/2;
 // middle of a space, the way a piece travels there, and the lane where pieces stand
@@ -69,7 +69,7 @@ export function buildBoard(){const S=G.scene,out={};
   const gs=[];const gap=.022;B.spaces.forEach((s,I)=>{const p=at(I),hor=p.side%2===0,w=(p.corner?C:hor?DD:W)-gap,d=(p.corner?C:hor?W:DD)-gap,g=roundBox(w,.05,d,.010,2);const ps=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<ps.count;i++)uv.setXY(i,(ps.getX(i)+p.x+H)/(2*H),(ps.getZ(i)+p.z+H)/(2*H));const e=new T.Mesh(g,tmL);e.position.set(p.x,-.05,p.z);e.receiveShadow=true;S.add(e);gs[I]=e});out.tiles=gs;
   const[c,d]=paintMiddle(),I=H-DD,ln=G.tex.leather_n.clone();ln.repeat.set(9,9);ln.needsUpdate=true;const mm=new T.MeshPhysicalMaterial({map:ct(c,true),roughnessMap:ct(d),metalnessMap:ct(d),roughness:1,metalness:1,normalMap:ln,normalScale:new T.Vector2(.42,.42),clearcoat:.12,clearcoatRoughness:.4});const mid=new T.Mesh(new T.PlaneGeometry(2*I-.03,2*I-.03).rotateX(-Math.PI/2),mm);mid.position.y=-.012;mid.receiveShadow=true;S.add(mid);
   for(const s of[-1,1]){bar(2*I+.03,.035,.03,0,-.025,s*I,br,.006);bar(.03,.035,2*I+.03,s*I,-.025,0,br,.006)}
-  const bank=out.bank=model('bank');bank.position.set(0,-.02,-2.55);S.add(bank);const jl=out.jail=model('jail'),j=at(9);jl.position.set(j.x+C/2-.55,0,j.z+C/2-.55);S.add(jl);out.door=jl.part('door');out.doorX=out.door.position.x;out.cell={x:jl.position.x+.06,z:jl.position.z+.06,y:.045};
+  const bank=out.bank=model('bank');bank.position.set(0,-.02,-2.35);S.add(bank);const jl=out.jail=model('jail'),j=at(9);jl.position.set(j.x+C/2-.55,0,j.z+C/2-.55);S.add(jl);out.door=jl.part('door');out.doorX=out.door.position.x;out.cell={x:jl.position.x+.06,z:jl.position.z+.06,y:.045};
   // the deck, and the place for used cards
   const f=ct(cardBack(Q[G.q].phys?512:256,DECK),true),bk=out.back=new T.MeshPhysicalMaterial({map:f,roughness:.5,clearcoat:.12,clearcoatRoughness:.3,envMapIntensity:.7}),ed=out.edge=new T.MeshStandardMaterial({color:'#efe6d2',roughness:.8}),g=out.deck=new T.Group();
   for(let i=0;i<14;i++){const e=new T.Mesh(new T.BoxGeometry(.98,.0175,1.40),[ed,ed,bk,ed,ed,ed]);e.position.set(Math.sin(i*2.3)*.012,.009+i*.018,Math.cos(i*1.7)*.012);e.rotation.y=Math.sin(i*3.1)*.018;e.castShadow=e.receiveShadow=true;g.add(e)}g.position.set(-2.75,-.02,1.82);S.add(g);

@@ -86,7 +86,7 @@ export class Board3D{
     if(w==='buy'||w==='won')return S.pause(.02);if(w==='pickpocket')return at=null,S.pickpocket(f);if(w==='hack')return S.drain(f,t);
     if(w==='build'||w==='lift'||w==='mortgage'||w==='sold')return S.pause(.05);
     if(f&&t)return at=null,S.transfer(f,t,e.n,{end:nx?.e==='cash'?0:.35});
-    if(t)return S.fromBank(t,e.n,{look:HAPPY.includes(w)&&w!=='start'});return S.toBank(f,e.n)}
+    if(t)return S.fromBank(t,e.n,{look:HAPPY.includes(w)&&w!=='start'||e.two,big:e.two});return S.toBank(f,e.n)}
   // the card a person is looking at
   flip(c){return this.run(S.flipCard(c))}
   putAway(i){return this.run(S.putAway(i>=0?this.pc(i):null)).then(()=>W.tidy())}

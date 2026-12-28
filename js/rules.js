@@ -71,7 +71,7 @@ export const mayCrime = (s, p) => s.ask?.t === 'turn' && s.ask.who === p && !s.t
 export const canRoll = s => !s.turn.rolled || s.turn.again;
 
 // ---------- a new game ----------
-// cfg: {end:'time'|'last', minutes, quit:'cpu'|'bank', auctions, timer (seconds, 0 = off), quick}
+// cfg: {end:'time'|'last', minutes, quit:'cpu'|'bank', auctions, timer (seconds, 0 = off), quick, double (stopping on Start pays twice; games from before 0.3.5 don't have it, so it is off)}
 export function newGame(T, cfg, seats, seed) {
   const s = { v: VERSION, theme: T.id, cfg: { ...cfg }, seed: seed | 0, n: 0, ms: 0, last: false, round: 1, paused: false,
     players: seats.map((p, i) => ({ id: i, name: p.name, piece: p.piece, kind: p.kind, cash: T.start + i * T.later, pos: 0, jail: 0, lap: false, cards: [], law: 0, wait: [], full: [], scam: null, alive: true, out: null, stat: { crimes: 0, caught: 0, gain: 0, loss: 0 } })),
@@ -106,7 +106,7 @@ function toJail(G, p, why) { const { s } = G, q = s.players[p]; say(G, 'jail', {
 function move(G, p, n, why) { // n spaces, backwards when below 0
   const { T, s } = G, q = s.players[p], N = T.spaces.length, path = [], from = q.pos; let start = false;
   for (let i = 0; i < Math.abs(n); i++) { q.pos = (q.pos + Math.sign(n) + N) % N; path.push(q.pos); if (n > 0 && !q.pos) start = true }
-  say(G, 'move', { who: p, from, path, why }); if (start) { money(G, BANK, p, T.bonus, 'start'); if (!q.lap) { q.lap = true; say(G, 'lap', { who: p }) } }
+  say(G, 'move', { who: p, from, path, why }); if (start) { const two = !!s.cfg.double && !q.pos; money(G, BANK, p, T.bonus * (two ? 2 : 1), 'start', two ? { two } : {}); if (!q.lap) { q.lap = true; say(G, 'lap', { who: p }) } }
   later(G, ['land', p]);
 }
 const drop = (G, p, k) => { const c = G.s.players[p].cards, i = c.indexOf(k); if (i >= 0) { c.splice(i, 1); G.s.pile.push(k) } return i >= 0 };
