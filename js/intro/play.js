@@ -4,7 +4,7 @@
 // Browsers keep a page silent until the first tap: when sound isn't allowed yet, the intro simply plays without it.
 import { draw, prepare, times, upright, BG } from './draw.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms)), within = (p, ms) => Promise.race([p, sleep(ms)]);
-const HOLD = .7; // seconds that the finished logo stays
+const HOLD = 1.7; // seconds that the finished logo stays before the game shows
 export async function playIntro({ box, sound = null, volume = .7, audio = null, until = null, onStill = null, calm = matchMedia('(prefers-reduced-motion: reduce)').matches }) {
   let over = false, ac = null, gain = null, node = null, skip; const skipped = new Promise(r => skip = () => r('skip'));
   const stop = e => { e.preventDefault(); e.stopPropagation(); skip() }, key = e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) stop(e) }, away = () => { if (document.hidden) skip() };
