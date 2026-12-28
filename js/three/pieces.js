@@ -1,20 +1,20 @@
 // The six pieces and how each one travels. A move visits every space, 0.3 seconds each; long moves skip some spaces in the middle so they never last more than 3 seconds.
 import {T,G,cam,model,mat,wake} from './gfx.js';
-import {at,C} from './board.js';
+import {at,C,N as ALL,JAIL,CK,VIS as OUT} from './board.js';
 import {lerp,clamp,span,E} from './time.js';
 import * as F from './fx.js';
 import {snd} from '../sound.js';
 export const COL={jet:'#c3202e',yacht:'#1d4fb4',van:'#e8941a',skyscraper:'#12a18d',safe:'#1c7a3b',mask:'#8146cf'};
 export const STEP=.3,MAX=10;
 // which spaces are shown: all of them up to 10; otherwise the first three, the last three, Start if it is passed, and an even spread between
-export function stops(from,n){if(n<=MAX)return[...Array(n+1).keys()];const s=new Set([0,1,2,3,n-2,n-1,n]);for(let k=1;k<=n;k++)if((from+k)%36===0)s.add(k);let left=MAX+1-s.size,mid=[...Array(n-6).keys()].map(i=>i+4).filter(k=>!s.has(k)&&k<n-2);for(let i=0;i<left&&mid.length;i++)s.add(mid[Math.round((i+.5)*mid.length/left-.5)]);return[...s].sort((a,b)=>a-b)}
+export function stops(from,n){if(n<=MAX)return[...Array(n+1).keys()];const s=new Set([0,1,2,3,n-2,n-1,n]);for(let k=1;k<=n;k++)if((from+k)%ALL===0)s.add(k);let left=MAX+1-s.size,mid=[...Array(n-6).keys()].map(i=>i+4).filter(k=>!s.has(k)&&k<n-2);for(let i=0;i<left&&mid.length;i++)s.add(mid[Math.round((i+.5)*mid.length/left-.5)]);return[...s].sort((a,b)=>a-b)}
 // where pieces stand when they share a space: n pieces, the j-th of them; k is how much smaller they get
 const SET={1:[[0,0,1]],2:[[0,.31,.78],[0,-.31,.78]],3:[[-.25,.33,.62],[.25,.33,.62],[0,-.30,.62]],4:[[-.25,.33,.62],[.25,.33,.62],[-.25,-.30,.62],[.25,-.30,.62]],6:[[-.26,.42,.52],[.26,.42,.52],[-.26,.02,.52],[.26,.02,.52],[-.26,-.38,.52],[.26,-.38,.52]]};
 const BIG={1:[[0,0,1]],2:[[0,.38,.92],[0,-.38,.92]],4:[[-.42,.38,.8],[.42,.38,.8],[-.42,-.38,.8],[.42,-.38,.8]],6:[[-.43,.55,.68],[.43,.55,.68],[-.43,0,.68],[.43,0,.68],[-.43,-.55,.68],[.43,-.55,.68]]};
 // visiting the jail: along the two outer edges, clear of the cell
 const VIS=[[0,0,.86],[.72,-.02,.6],[-.02,.72,.6],[1.18,-.02,.55],[-.02,1.18,.55],[-.02,.36,.45]];
-export function slot(i,n,j){const p=at(i);if(p.i===9){const[a,b,k]=VIS[j];return{x:a,z:b,k:n>1&&!j?.7:k}}const S=p.corner?BIG:SET,[a,o,k]=(S[n]||S[n<4?4:6])[j];return{x:a*p.dx+o*p.ox,z:a*p.dz+o*p.oz,k}}
-const lane=i=>{const p=at(i);if(p.i===9){p.lx-=.50;p.lz-=.50}return p};
+export function slot(i,n,j){const p=at(i);if(p.i===JAIL){const[a,b,k]=VIS[j];return{x:a*CK,z:b*CK,k:n>1&&!j?.7:k}}const S=p.corner?BIG:SET,[a,o,k]=(S[n]||S[n<4?4:6])[j];return{x:a*p.dx+o*p.ox,z:a*p.dz+o*p.oz,k}}
+const lane=i=>{const p=at(i);if(p.i===JAIL){p.lx-=OUT;p.lz-=OUT}return p};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function ring(s){const i=Math.floor(s),f=s-i,a=lane(i),b=lane(i+1);return{x:lerp(a.lx,b.lx,f),z:lerp(a.lz,b.lz,f)}}
 const heading=s=>{const a=ring(s-.28),b=ring(s+.28);return Math.atan2(-(b.z-a.z),b.x-a.x)};
@@ -27,7 +27,7 @@ export class Piece{
     if(n==='mask'){this.tails=[-1,1].map(s=>{const g=new T.PlaneGeometry(1,1,10,1),m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#17151b',roughness:.5,side:T.DoubleSide}));m.castShadow=true;m.frustumCulled=false;m.userData.s=s;this.m.add(m);return m});this.wave(0,.15)}
     if(n==='yacht'){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.setTransform(1,0,0,.5,64,32);const r=g.createRadialGradient(0,0,8,0,0,62);r.addColorStop(0,'#fff');r.addColorStop(.55,'#bbb');r.addColorStop(1,'#000');g.fillStyle='#000';g.fillRect(-64,-64,128,128);g.fillStyle=r;g.fillRect(-64,-64,128,128);const nm=G.tex.leather_n.clone();nm.repeat.set(1.5,.8);nm.needsUpdate=true;this.sea=new T.Mesh(new T.PlaneGeometry(1.7,.86).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#1b86ad',roughness:.04,metalness:.1,envMapIntensity:1.6,normalMap:nm,normalScale:new T.Vector2(.5,.5),alphaMap:new T.CanvasTexture(c),transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));this.sea.position.y=.010;this.sea.renderOrder=2;o.add(this.sea);this.sea.visible=false}
     this.front=n==='mask'||n==='skyscraper'||n==='safe'}
-  rest(i,q={x:0,z:0,k:1}){this.i=((i%36)+36)%36;this.shift={x:q.x,z:q.z};this.k=q.k??1;const p=lane(this.i);this.s=this.i;this.x=p.lx+this.shift.x;this.z=p.lz+this.shift.z;this.y=0;this.yaw=this.front?0:p.yaw;this.roll=this.pitch=0;this.a=1;if(this.n==='mask')this.y=.50;if(this.sea)this.sea.visible=false;if(this.cut){this.cut[0].constant=9;this.cut[1].constant=9;this.m2.visible=false;this.rings.forEach(r=>r.material.opacity=0)}if(this.door)this.door.rotation.y=-1.95;if(this.tails)this.wave(0,.15);if(this.w)this.w.forEach(q=>q.rotation.y=0);this.put();return this}
+  rest(i,q={x:0,z:0,k:1}){this.i=((i%ALL)+ALL)%ALL;this.shift={x:q.x,z:q.z};this.k=q.k??1;const p=lane(this.i);this.s=this.i;this.x=p.lx+this.shift.x;this.z=p.lz+this.shift.z;this.y=0;this.yaw=this.front?0:p.yaw;this.roll=this.pitch=0;this.a=1;if(this.n==='mask')this.y=.50;if(this.sea)this.sea.visible=false;if(this.cut){this.cut[0].constant=9;this.cut[1].constant=9;this.m2.visible=false;this.rings.forEach(r=>r.material.opacity=0)}if(this.door)this.door.rotation.y=-1.95;if(this.tails)this.wave(0,.15);if(this.w)this.w.forEach(q=>q.rotation.y=0);this.put();return this}
   show(v){this.lean.visible=v}
   put(){const f=this.front?cam.flat:0;this.lean.position.set(this.x,0,this.z+(this.n==='mask'?0:f*.12));this.o.position.y=this.n==='mask'?this.y*(.35+.65*this.k):this.y;this.lean.rotation.x=-f*(this.n==='mask'?1.15:1.02);this.o.rotation.set(this.pitch||0,this.yaw||0,this.roll||0);this.o.scale.setScalar(Math.max(.001,this.a*this.k));if(this.m2){this.m2.rotation.x=-f*1.02}}
   wave(t,v){for(const m of this.tails){const p=m.geometry.attributes.position,s=m.userData.s;for(let i=0;i<=10;i++){const k=i/10,L=.36*k,x=s*(.03+.10*k)+Math.sin(t*9-k*5+s)*.035*k*(1+v),y=.03-L*(.75-.35*v)+Math.cos(t*7-k*4)*.02*k*v,z=-.20-L*(.35+.5*v);for(const e of[0,1])p.setXYZ(i+e*11,x,y+(e?-.024:.024)*(1-.2*k),z+(e?.006:-.006))}p.needsUpdate=true;m.geometry.computeVertexNormals()}}

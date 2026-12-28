@@ -4,7 +4,8 @@
 // Later, linked phones send moves to the host, and the host sends back the events (see forSeat).
 export const VERSION = 1;
 export const CRIMES = ['pickpocket', 'hack', 'heist', 'grab', 'scam', 'arson', 'thief', 'frame'];
-const JAIL = 9, BANK = -1;
+const BANK = -1;
+export const jailOf = T => T.jail ??= T.spaces.findIndex(x => x.type === 'jail'); // boards can differ in size
 
 // ---------- chance: the game carries its own dice, so a reload can't change a roll ----------
 function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ s.seed >>> 15, 1 | s.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -102,7 +103,7 @@ function settle(G) {
   }
 }
 const dice = G => { const d = [1 + ri(G.s, 6), 1 + ri(G.s, 6)]; return d };
-function toJail(G, p, why) { const { s } = G, q = s.players[p]; say(G, 'jail', { who: p, from: q.pos, why }); q.pos = JAIL; q.jail = 1; if (p === s.turn.p) { s.turn.done = true; s.todo = s.todo.filter(o => o[0] === 'cover') } }
+function toJail(G, p, why) { const { s } = G, q = s.players[p]; say(G, 'jail', { who: p, from: q.pos, why }); q.pos = jailOf(G.T); q.jail = 1; if (p === s.turn.p) { s.turn.done = true; s.todo = s.todo.filter(o => o[0] === 'cover') } }
 function move(G, p, n, why) { // n spaces, backwards when below 0
   const { T, s } = G, q = s.players[p], N = T.spaces.length, path = [], from = q.pos; let start = false;
   for (let i = 0; i < Math.abs(n); i++) { q.pos = (q.pos + Math.sign(n) + N) % N; path.push(q.pos); if (n > 0 && !q.pos) start = true }
@@ -294,7 +295,7 @@ export function act(T, old, a, dt = 0) {
   if (old.over) return { err: 'The game is over' }; const s = structuredClone(old), G = { T, s, ev: [] }; let err;
   s.ms += Math.max(0, dt); if (s.cfg.end === 'time' && !s.last && s.ms >= s.cfg.minutes * 6e4) { s.last = true; say(G, 'lastround', {}) }
   if (a.t === 'quit') { // the computer plays on, or everything goes back to the bank as soon as the table is free
-    const q = s.players[a.who]; if (!q?.alive || q.kind !== 'human') return { err: 'Not a player' }; q.kind = 'normal'; q.left = true; if (s.cfg.quit === 'bank') q.quit = true; s.paused = false; say(G, 'quit', { who: a.who, how: s.cfg.quit }); if (s.ask.t === 'turn') s.ask = null;
+    const q = s.players[a.who]; if (!q?.alive || q.kind !== 'human') return { err: 'Not a player' }; q.kind = 'normal'; q.left = true; if (s.cfg.quit === 'bank') q.quit = true; s.paused = false; say(G, 'quit', { who: a.who, how: s.cfg.quit }); if (s.ask.t === 'turn' || (s.ask.t === 'solo' && s.ask.who === a.who)) s.ask = null;
   } else if (a.t === 'timeup') { // the turn timer ran out and the host chose
     say(G, 'timeup', { who: s.turn.p, by: a.by, how: a.how }); if (a.how === 'pause') s.paused = true; else if (a.how === 'cpu') s.turn.cpu = true;
     else { if (s.ask.who !== s.turn.p || !['turn', 'buy', 'debt'].includes(s.ask.t)) return { err: 'Not now' }; if (s.ask.t === 'debt') { raise(G, s.turn.p, s.ask.n); DO.settle(G, s.turn.p) } s.ask = null; s.todo = []; s.turn.done = true }

@@ -13,7 +13,7 @@ export function quality(q){G.q=q;const s=G.sun.shadow;s.mapSize.setScalar(Q[q].s
 export const whenLost=f=>{onLost=f};export {player,cam,G};
 let at=null; // which rest view the camera is in, so a turned phone fits it again
 // ---------- the title: the board seen low, behind the words ----------
-export function titleView(){const L=G.canvas.clientWidth>G.canvas.clientHeight;player.now?.skip();clearFx();W.tidy();W.mark(-1);W.sync({pos:[1,4,33,29,14,22],jail:[0,0,0,0,0,0],alive:Array(6).fill(1),land:T.spaces.map((x,i)=>x.price?{o:{33:1,35:1,28:3,29:3,31:3,19:0,21:0,22:0,5:2,7:2,8:2,14:4,16:4,17:4}[i]??-1,h:{33:3,35:4,29:1,28:1,31:2,14:5,16:4,17:4,5:1,7:1,8:2}[i]||0,m:false}:null)},(W.setPlayers(T.pieces.map(p=>p.id)),T.pieces.map(p=>p.id)));
+export function titleView(){const L=G.canvas.clientWidth>G.canvas.clientHeight;player.now?.skip();clearFx();W.tidy();W.mark(-1);const at1=c=>T.spaces.flatMap((x,i)=>x.type==='plot'&&x.city===c?[i]:[]),own={7:[1,3,4,3],6:[3,1,1,2],4:[0,0,0,0],1:[2,1,1,2],3:[4,5,4,4]},land=T.spaces.map(x=>x.price?{o:-1,h:0,m:false}:null);for(const c in own)at1(+c).forEach((i,k)=>{land[i].o=own[c][0];land[i].h=own[c][k+1]});W.sync({pos:[at1(0)[0],at1(1)[0]-1,at1(7)[0],at1(6)[1],at1(3)[0],at1(4)[2]],jail:[0,0,0,0,0,0],alive:Array(6).fill(1),land},(W.setPlayers(T.pieces.map(p=>p.id)),T.pieces.map(p=>p.id)));
   Object.assign(G.inset,{t:0,r:0,b:0});cam.flat=0;cam.user=0;at=()=>G.canvas.clientWidth>G.canvas.clientHeight?{x:-1.2,y:.3,z:2.2,r:2.5,pitch:20,yaw:-24}:{x:.2,y:.2,z:2.0,r:2.5,pitch:27,yaw:-20};Object.assign(cam,at());X.wake()}
 // ---------- touch: drag to move, pinch or wheel to zoom, tap a space ----------
 let onTap=null,onCam=null;const pt=new Map();
@@ -31,8 +31,10 @@ export const screenOf=i=>{X.placeCam();const p=BD.at(i),r=G.canvas.getBoundingCl
 
 // ---------- the board, as the table uses it ----------
 const HAPPY=['lucky','jackpot','birthday','insurance','start','back'];
+// the same room with another board on the table
+export function useBoard(theme){if(theme===T||theme.id===T.id)return;W.endTween();W.clearSpaces();T=theme;BD.setBoard(theme);BD.buildSpaces();W.newSpaces();G.dirty=true;X.wake()}
 export class Board3D{
-  constructor(theme,tap,moved){this.three=true;this.T=theme;this.V=null;player.now?.skip();clearFx();W.tidy();onTap=i=>{if(player.now)return tap(-2);if(i>=0)tap(i)};onCam=moved;W.setPlayers([]);cam.user=0;at=S.fit}
+  constructor(theme,tap,moved){this.three=true;this.T=theme;this.V=null;player.now?.skip();clearFx();useBoard(theme);W.tidy();onTap=i=>{if(player.now)return tap(-2);if(i>=0)tap(i)};onCam=moved;W.setPlayers([]);cam.user=0;at=S.fit}
   leave(){onTap=null;onCam=null;player.now?.skip();clearFx();W.tidy();this.V=null}
   setPlayers(L){this.P=L;this.N=L.map(p=>p.piece);W.setPlayers(this.N)}
   insets(t){G.inset.t=t;G.inset.r=G.inset.b=0;if(!cam.user&&!player.now&&at)Object.assign(cam,at());X.wake()}
@@ -55,9 +57,9 @@ export class Board3D{
       case'turn':at=null;if(o.human)at=S.fit;s=o.human?S.whole(.55):S.pause(.15);break;
       case'dice':at=null;s=S.throwDice(e.d);break;
       case'stop':at=null;s=S.throwDice(e.d,{stop:1});break;
-      case'move':{at=null;const n=e.path.length*(e.path.length&&e.path[0]===(e.from+35)%36?-1:1),to=e.path.at(-1),m=W.mates(V,to,0,e.who),q=slot(to,m.length,m.indexOf(e.who));p.i=e.from;W.mark(-1);
+      case'move':{at=null;const n=e.path.length*(e.path.length&&e.path[0]===(e.from+BD.N-1)%BD.N?-1:1),to=e.path.at(-1),m=W.mates(V,to,0,e.who),q=slot(to,m.length,m.indexOf(e.who));p.i=e.from;W.mark(-1);
         // the others make room first
-        const V2={...V,pos:V.pos.slice()};V2.pos[e.who]=to;m.forEach((j,k)=>{if(j===e.who)return;const c=this.pc(j),z=slot(to,m.length,k);const x0=c.x,z0=c.z,k0=c.k,b=BD.at(to),L=to===9?.5:0,gx=b.lx-L+z.x,gz=b.lz-L+z.z;(this.room??=[]).push([c,x0,z0,k0,gx,gz,z.k])});
+        const V2={...V,pos:V.pos.slice()};V2.pos[e.who]=to;m.forEach((j,k)=>{if(j===e.who)return;const c=this.pc(j),z=slot(to,m.length,k);const x0=c.x,z0=c.z,k0=c.k,b=BD.at(to),L=to===BD.JAIL?BD.VIS:0,gx=b.lx-L+z.x,gz=b.lz-L+z.z;(this.room??=[]).push([c,x0,z0,k0,gx,gz,z.k])});
         s=S.go(p,n,q);const R=this.room||[];this.room=null;if(R.length)s.at(.1,.4,k=>{for(const[c,a,b,d,x,z,h]of R){c.x=lerp(a,x,k);c.z=lerp(b,z,k);c.k=lerp(d,h,k);c.put()}},E.io);slow=true;break}
       case'cash':s=this.cash(e,V,nx);break;
       case'own':{const L=['buy','auction','quick'].includes(e.why);s=L?S.buy(e.pos,this.pc(e.o),N[e.o]):e.why==='grab'?S.grab(e.pos,N[e.o],V.pos.map((q,j)=>q===e.pos&&V.alive[j]&&!V.jail[j]?this.pc(j):null).filter(Boolean)):S.newOwner(e.pos,e.o>=0?N[e.o]:null,{look:e.why==='trade'||e.why==='back'});if(e.why==='quick')s=S.pause(.1);at=null;break}
@@ -72,8 +74,8 @@ export class Board3D{
       case'stolen':at=null;s=S.heist(e.wait?undefined:e.pos,p);break;case'burnt':at=null;s=S.arson(e.wait?undefined:e.pos,p);break;
       case'scam':at=null;s=S.plant(p);break;case'scamhit':at=null;s=S.scam(p,e.n);break;
       case'took':at=null;s=S.cardThief(p,V.n[e.who]);break;case'cardback':s=S.giveBack(this.pc(e.by),p);break;
-      case'jail':{at=null;const m=W.mates(V,9,1,e.who);s=S.arrest(p,W.cell(p,m.length,m.indexOf(e.who)),{hands:e.why==='caught'||e.why==='detective',bag:e.why==='frame'});break}
-      case'free':{at=null;const i=e.pos??9,m=W.mates(V,i,0,e.who),q=slot(i,m.length,m.indexOf(e.who)),b=BD.at(i),L=i===9?.5:0;s=S.release(p,{x:b.lx-L+q.x,z:b.lz-L+q.z,k:q.k});slow=true;break}
+      case'jail':{at=null;const m=W.mates(V,BD.JAIL,1,e.who);s=S.arrest(p,W.cell(p,m.length,m.indexOf(e.who)),{hands:e.why==='caught'||e.why==='detective',bag:e.why==='frame'});break}
+      case'free':{at=null;const i=e.pos??BD.JAIL,m=W.mates(V,i,0,e.who),q=slot(i,m.length,m.indexOf(e.who)),b=BD.at(i),L=i===BD.JAIL?BD.VIS:0;s=S.release(p,{x:b.lx-L+q.x,z:b.lz-L+q.z,k:q.k});slow=true;break}
       case'stay':at=null;s=S.stay(p);break;
       case'auction':at=null;s=S.look(e.pos);s.hold(.8);s.snd(.1,()=>snd.fx('chime',{v:.35}));break;
       case'bid':s=S.pause(.25);s.snd(0,()=>snd.fx('coin',{v:.4,rate:.9+Math.min(.5,e.n/1500)}));break;case'pass':s=S.pause(.25);break;

@@ -1,16 +1,16 @@
 // This phone's end of a linked game: the links (mesh.js), the shared game (room.js), the screens for joining, and what the table asks for.
 import { h, $, btn, sheet, shut, sheetOpen, store, pick } from '../kit.js'; import * as Table from '../table.js'; import { COL } from '../board.js'; import { Room, MAX } from './room.js'; import { Mesh } from './mesh.js'; import { code, scanner, askCamera, cameraState } from './qr.js'; import { nearby, android } from './near.js'; import { possessive } from '../words.js';
-let T, UI, front, show, wait3, room = null, mesh = null, timer = 0, awake = null, at = '', flow = null, table = false, held = [], showing = false;
+let T, boards, UI, front, show, wait3, room = null, mesh = null, timer = 0, awake = null, at = '', flow = null, table = false, held = [], showing = false;
 const id = () => { let p = store.get('phone'); if (typeof p !== 'string') { p = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => v.toString(16).padStart(2, '0')).join(''); store.set('phone', p) } return p };
 const face = (piece, cls = '') => h('img', { className: 'face ' + cls, src: `img/${piece}.webp`, alt: '' });
-export const init = o => ({ T, UI, front, show, wait3 } = o);
-export const saved = () => { const x = store.get('link'); return x?.v === 1 && x.theme === T?.id && x.book && x.keep?.length && !x.keep.at(-1).view.over ? x : null };
+export const init = o => ({ T, boards, UI, front, show, wait3 } = o);
+export const saved = () => { const x = store.get('link'); return x?.v === 1 && boards?.[x.theme] && x.book && x.keep?.length && !x.keep.at(-1).view.over ? x : null };
 export const on = () => !!room;
 export const inside = () => ({ room });
 
 // ---------- starting and stopping ----------
 function begin() {
-  end(); room = new Room({ T, me: id(), net: { linked: p => !!mesh?.linked(p), send: (p, m) => !!mesh?.send(p, m) }, now: () => Date.now(), store: { save: x => x ? store.set('link', x) : store.del('link') }, ui: { change, packet, late, ask: askSeat, told } });
+  end(); room = new Room({ T, boards, me: id(), net: { linked: p => !!mesh?.linked(p), send: (p, m) => !!mesh?.send(p, m) }, now: () => Date.now(), store: { save: x => x ? store.set('link', x) : store.del('link') }, ui: { change, packet, late, ask: askSeat, told } });
   mesh = new Mesh(room.me, { up: p => room?.up(p), down: p => room?.gonePhone(p), message: (p, m) => room?.got(p, m), near }); timer = setInterval(beat, 250); keepAwake(); history.pushState?.({ tat: 1 }, ''); // so that "back" opens the menu
 }
 function end() { clearInterval(timer); closeFlow(); const m = mesh; if (m) setTimeout(() => m.stop(), 600); room = null; mesh = null; table = false; held = []; showing = false; at = ''; try { awake?.release() } catch {} awake = null }
@@ -30,7 +30,7 @@ const link = {
 };
 async function packet(m) {
   if (table) return void Table.feed(m); held.push(m); if (showing) return; showing = true; const me = room; await wait3(); if (me !== room || !held.length) { showing = false; return }
-  shut(true); const first = held.shift(); table = true; showing = false; Table.start(T, first.view, UI, { log: first.log || room.log }, link); room.seen(first.r); for (const x of held.splice(0)) Table.feed(x); if (first.first && first.view.cfg.timer) rules(first.view);
+  shut(true); const first = held.shift(); table = true; showing = false; Table.start(room.T, first.view, UI, { log: first.log || room.log }, link); room.seen(first.r); for (const x of held.splice(0)) Table.feed(x); if (first.first && first.view.cfg.timer) rules(first.view);
 }
 const rules = s => sheet('The turn timer', [h('p', { className: 'big' }, `Each turn has ${s.cfg.timer} seconds.`), h('p', {}, timerText(room.host ? 'you, the host, decide' : `${hostName()} decides`)), btn('OK', () => shut(), 'gold wide')], { tag: 'link' });
 const timerText = who => `If it runs out, ${who}: skip the turn, pause, or let the computer play that one turn. Everyone sees the choice. When it is the host’s own turn, the next person decides.`;
@@ -68,7 +68,7 @@ export async function quit(p) { // one person quits. The last one on this phone 
 // ---------- the list of players before the game ----------
 const minutes = c => c.end === 'last' ? 'Until one player is left' : `${c.minutes} minutes, then the richest wins`;
 function lobby() {
-  if (!room || room.mode !== 'lobby') return; const L = room.lobby, H = room.host, c = L.cfg, why = H ? room.ready() : null; if (at !== 'lobby') { at = 'lobby'; show('setup'); if (sheetOpen()?.tag !== 'link') shut(true); scrollTo(0, 0) }
+  if (!room || room.mode !== 'lobby') return; const T = room.T, L = room.lobby, H = room.host, c = L.cfg, why = H ? room.ready() : null; if (at !== 'lobby') { at = 'lobby'; show('setup'); if (sheetOpen()?.tag !== 'link') shut(true); scrollTo(0, 0) }
   const list = L.seats.map((s, i) => { const mine = s.pid === room.me, gone = s.pid && !mine && !mesh.linked(s.pid) && (H || s.pid === room.book.host); return h('div', { className: 'seat slim' + (gone ? ' gone' : ''), style: { '--k': COL[s.piece] } }, mine ? h('button', { type: 'button', className: 'piece', 'aria-label': 'Change your piece', on: () => change1(s, i) }, face(s.piece)) : face(s.piece), h('div', {}, h('b', {}, s.name), h('small', {}, !s.pid ? (s.kind === 'easy' ? 'Easy computer' : 'Computer') : mine ? 'This phone. Tap the picture to change it' : gone ? 'Out of reach' : s.pid === room.book.host ? 'Hosts the game' : 'On their own phone')), H && !(mine && L.seats.filter(x => x.pid === room.me).length < 2) ? h('button', { type: 'button', className: 'x', 'aria-label': `Remove ${s.name}`, on: () => room.drop(i) }, '×') : '') });
   const li = [minutes(c), c.quit === 'cpu' ? 'If someone quits, the computer plays on for them' : 'If someone quits, everything goes back to the bank', c.auctions ? 'Property that isn’t bought goes to auction' : 'No auctions', c.double && `Double on Start: stopping right on it pays ${T.bonus * 2}`, c.quick && 'Quick start: 2 free properties each', c.timer ? `Turn timer: ${c.timer} seconds. ${timerText('the host decides')}` : 'No turn timer'].filter(Boolean);
   front.replaceChildren(h('div', { className: 'setup lobby' }, h('header', {}, h('h1', {}, H ? 'Who plays?' : 'You’re in'), btn('Leave', back, 'soft')), h('section', {}, h('h2', {}, `Players (${L.seats.length} of ${MAX})`), ...list, H && L.seats.length < MAX && btn('Let a phone join', addPhone, L.seats.length < 2 ? 'gold wide' : 'wide'), H && L.seats.length < MAX && btn('Add a computer', () => room.addComputer(UI.bots.find(n => !L.seats.some(s => s.name === n))), 'soft wide')),

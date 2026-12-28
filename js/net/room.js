@@ -3,7 +3,9 @@
 // replay, and a copy of the save (its secret part split, see vault.js). A phone that comes back gets the newest state.
 // Every host has its own, ever higher term. A phone only follows the highest term it knows, so an old host that returns steps down.
 import * as R from '../rules.js'; import { decide } from '../computer.js'; import { words } from '../words.js'; import { split, combine } from './vault.js';
-export const PROTO = 1;
+// what this version understands. 1: the first board, of 36 spaces. 2: also the one of 40. A game only asks for what its own board needs
+// (proto in the theme file), so phones with an older version can still play on in an older game
+export const PROTO = 2, FIRST = 'made-up-cities';
 // all in milliseconds. grace: how long a silent host is waited for. away: when a silent player counts as away. gate: how long
 // the others wait for a slow screen after the first one is done
 export const TIME = { grace: 20000, rank: 6000, away: 8000, hidden: 15000, gate: 5000, cap: 45000, keep: 3, vote: 5000, nap: 5000 };
@@ -13,8 +15,11 @@ const TURN = ['turn', 'buy', 'debt'];
 
 export class Room {
   // net: {linked(pid), send(pid, message)}. ui: {change(), packet(pk), late(list), ask(pid, names, old), told(text)}. store: {save(x)}
-  constructor({ T, me, name, net, ui, store, now = () => performance.now(), rand = Math.random }) { Object.assign(this, { T, me, name: name || '', net, ui, store, now, rand }); this.reset() }
+  constructor({ T, boards, me, name, net, ui, store, now = () => performance.now(), rand = Math.random }) { Object.assign(this, { T, newest: T, boards: boards || { [T.id]: T }, can: {}, me, name: name || '', net, ui, store, now, rand }); this.reset() }
   reset() { this.mode = 'none'; this.role = 'guest'; this.book = null; this.lobby = null; this.people = []; this.s = null; this.r = 0; this.keep = []; this.log = []; this.left = 0; this.acc = 0; this.voted = 0; this.down = {}; this.met = {}; this.bg = {}; this.seenBy = {}; this.gotBy = {}; this.queue = []; this.choice = null; this.st = null; this.stAt = 0; this.oldOn = []; this.bid = null; this.want = null; this.sent = null; this.think = 0; this.last = 0; this.hold = 0; this.newerCopy = null; this.waitHost = null; this.mv = 0; this.stSent = ''; this.stTime = 0; this.gone = false; this.denied = null }
+
+  use(id = FIRST) { const T = this.boards[id]; if (T) this.T = T; return !!T } // the board of the game that this phone is in
+  get proto() { return this.mode === 'join' ? 1 : this.T.proto || 1 }
 
   // ---------- who is who ----------
   get host() { return this.role === 'host' }
@@ -37,7 +42,7 @@ export class Room {
 
   // ---------- before the game ----------
   openLobby(cfg, seats, name) { // seats: people on this phone and computers
-    this.reset(); this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term: 8, host: this.me, phones: [{ pid: this.me, name, seats: [] }], on: [this.me], order: [] };
+    this.reset(); this.T = this.newest; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term: 8, host: this.me, phones: [{ pid: this.me, name, seats: [] }], on: [this.me], order: [] };
     this.lobby = { cfg: { ...cfg }, seats: seats.map(s => ({ name: s.name, piece: s.piece, kind: s.kind, pid: s.kind === 'human' ? this.me : null })) }; this.sendLobby();
   }
   join(people) { this.reset(); this.people = people; this.name = people[0].name; this.mode = 'join'; this.ui.change() }
@@ -54,7 +59,7 @@ export class Room {
   setMine(people) { if (this.host) { this.seat(this.me, people); this.sendLobby() } else { this.people = people; this.say(this.book.host, { k: 'mine', people }) } }
   addComputer(name, kind = 'normal') { const L = this.lobby.seats; if (L.length >= MAX) return; L.push({ name, kind, pid: null, piece: this.T.pieces.map(p => p.id).find(x => !L.some(s => s.piece === x)) }); this.sendLobby() }
   drop(i) { const s = this.lobby.seats[i]; if (!s) return; if (s.pid && s.pid !== this.me && this.lobby.seats.filter(x => x.pid === s.pid).length < 2) { this.say(s.pid, { k: 'out' }); this.book.phones = this.book.phones.filter(p => p.pid !== s.pid) } this.lobby.seats.splice(i, 1); this.sendLobby() }
-  sendLobby() { this.all({ k: 'lobby', proto: PROTO, book: this.book, lobby: this.lobby }); this.ui.change() }
+  sendLobby() { this.all({ k: 'lobby', proto: this.proto, theme: this.T.id, book: this.book, lobby: this.lobby }); this.ui.change() }
   ready() { // why the game can't start yet, or null
     const L = this.lobby.seats; if (L.length < 2) return 'Add at least one more player.'; const gone = this.others.find(p => !this.linked(p)); if (gone) return `${this.phone(gone).name}’s phone is out of reach. Wait for it, or take that player off the list.`; return null;
   }
@@ -63,9 +68,9 @@ export class Room {
     B.order = B.phones.map(p => p.pid); for (let i = B.order.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1));[B.order[i], B.order[j]] = [B.order[j], B.order[i]] }
     B.on = B.phones.map(p => p.pid).filter(p => this.linked(p)); this.s = R.newGame(this.T, this.lobby.cfg, L.map(s => ({ name: s.name, piece: s.piece, kind: s.kind })), seed).s; this.r = 0; this.mode = 'play'; this.left = this.s.cfg.timer * 1000; this.log = []; this.fresh(); this.commit([], { snap: true, first: true });
   }
-  again() { // the same phones, a new game: back to the lobby
+  again() { // the same phones, a new game: back to the lobby. It gets the newest board when every phone knows it
     const s = this.s, B = this.book, on = B.phones.filter(p => !p.left && this.linked(p.pid)), seats = s.players.map((p, i) => { const ph = B.phones.find(q => q.seats.includes(i)); return { name: p.name, piece: p.piece, kind: ph ? 'human' : p.kind === 'human' ? 'normal' : p.kind, pid: ph?.pid || null } }).filter(x => !x.pid || on.some(p => p.pid === x.pid));
-    const cfg = { ...s.cfg }, name = this.name, term = B.term, met = this.met; this.reset(); this.met = met; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term, host: this.me, phones: on.map(p => ({ pid: p.pid, name: p.name, seats: [] })), on: on.map(p => p.pid), order: [] }; this.lobby = { cfg, seats }; this.sendLobby();
+    const cfg = { ...s.cfg }, name = this.name, term = B.term, met = this.met; if (on.every(p => p.pid === this.me || this.can[p.pid] >= (this.newest.proto || 1))) this.T = this.newest; this.reset(); this.met = met; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term, host: this.me, phones: on.map(p => ({ pid: p.pid, name: p.name, seats: [] })), on: on.map(p => p.pid), order: [] }; this.lobby = { cfg, seats }; this.sendLobby();
   }
   fresh() { for (const q of this.queue) q.done?.('Try again'); this.queue = []; if (this.want) { const w = this.want; this.want = null; w.done('Try again') } this.choice = null; this.seenBy = {}; this.gotBy = {}; this.oldOn = []; this.sent = { at: this.now(), first: null }; this.think = 0; this.bid = null; this.newerCopy = null; this.waitHost = null; this.denied = null; this.stSent = '' }
 
@@ -73,7 +78,7 @@ export class Room {
   commit(ev, { snap = false, only = null, first = false } = {}) { // snap: jump to the state, without replaying. only: just this phone jumps
     const B = this.book, s = this.s, on = B.on.filter(p => this.linked(p)), rest = on.filter(p => p !== this.me); this.r++; B.term = B.term || 8; B.host = this.me;
     const need = B.on.length > 2 ? 2 : 1, xs = rest.map(p => B.phones.findIndex(q => q.pid === p) + 1), parts = split(R.hiddenOf(s), xs, need), book = structuredClone(B);
-    const make = (pid, part) => { const seats = this.phone(pid)?.seats || [], j = snap || only === pid; return { k: 'pk', proto: PROTO, gid: B.gid, term: B.term, r: this.r, n: s.n, book, view: R.forSeat(s, seats), ev: j ? [] : ev.map(e => R.eventFor(e, seats)), snap: j, first, left: this.left, part, log: j ? this.log.slice(-120) : undefined } };
+    const make = (pid, part) => { const seats = this.phone(pid)?.seats || [], j = snap || only === pid; return { k: 'pk', proto: this.proto, gid: B.gid, term: B.term, r: this.r, n: s.n, book, view: R.forSeat(s, seats), ev: j ? [] : ev.map(e => R.eventFor(e, seats)), snap: j, first, left: this.left, part, log: j ? this.log.slice(-120) : undefined } };
     if (ev.length || snap || s.n !== this.keep.at(-1)?.n) { this.sent = { at: this.now(), first: null, r: this.r }; this.think = 0 } for (const [i, p] of rest.entries()) this.net.send(p, make(p, parts[i]));
     const mine = make(this.me, null); this.saved = this.now(); const was = this.keep.at(-1)?.n; this.keep = [{ term: B.term, r: this.r, n: s.n, view: mine.view, part: null, book, left: this.left }]; this.mode = s.over ? 'over' : 'play'; this.save(); if (mine.snap || mine.ev.length || was !== s.n) this.ui.packet({ ...mine, log: mine.log || this.log }); else this.seen(this.r); this.status(true);
   }
@@ -144,7 +149,7 @@ export class Room {
   hide(on) { this.hidden = on; if (this.book) this.all({ k: 'bg', on }) }
 
   // ---------- messages ----------
-  hello(re) { const B = this.book, k = this.keep.at(-1); return { k: 'hello', proto: PROTO, pid: this.me, name: this.name, mode: this.mode, re, people: this.mode === 'join' ? this.people : undefined, gid: B?.gid, term: this.host ? B.term : k?.term || 0, r: this.host ? this.r : k?.r || 0, host: B?.host, live: this.live(), bg: !!this.hidden } }
+  hello(re) { const B = this.book, k = this.keep.at(-1); return { k: 'hello', proto: this.proto, can: PROTO, pid: this.me, name: this.name, mode: this.mode, re, people: this.mode === 'join' ? this.people : undefined, gid: B?.gid, term: this.host ? B.term : k?.term || 0, r: this.host ? this.r : k?.r || 0, host: B?.host, live: this.live(), bg: !!this.hidden } }
   up(pid) { delete this.down[pid]; delete this.met[pid]; // it counts again once it has said where its game stands
     if (this.mode === 'none') return; this.net.send(pid, this.hello()); this.ui.change() }
   gonePhone(pid) { this.down[pid] = this.now(); delete this.bg[pid]; if (this.want && pid === this.book?.host) { const w = this.want; this.want = null; w.done('The host’s phone is out of reach') } this.ui.change() }
@@ -172,7 +177,7 @@ export class Room {
     }
   }
   onHello(from, m) {
-    if (this.mode === 'none') return; if (m.proto !== PROTO) { this.ui.told('The two phones have different versions of the game. Open it on both with internet once, then try again.'); return }
+    if (this.mode === 'none') return; this.can[from] = m.can || m.proto; if (Math.max(this.proto, m.proto) > Math.min(PROTO, this.can[from])) { this.ui.told('The two phones have different versions of the game. Open it on both with internet once, then try again.'); return }
     if (!m.re) this.net.send(from, this.hello(true)); this.met[from] = true; if (m.bg) this.bg[from] ??= this.now(); else delete this.bg[from]; const B = this.book, same = B && m.gid === B.gid, theirs = { term: m.term, r: m.r }, H = this.host;
     if (this.mode === 'lobby' && H) { if (m.mode === 'join') { if (!this.phone(from)) this.book.phones.push({ pid: from, name: m.name, seats: [] }); if (!this.seat(from, m.people || [])) { this.book.phones = this.book.phones.filter(p => p.pid !== from); return void this.net.send(from, { k: 'nope', text: 'The table is full.' }) } this.sendLobby() } else if (same && this.phone(from)) this.sendLobby(); return }
     if (!B || !['play', 'over'].includes(this.mode)) return;
@@ -185,13 +190,13 @@ export class Room {
     if (m.host === from && m.term < B.term) this.say(from, { k: 'stale', term: B.term, host: B.host, live: this.live() });
   }
   onLobby(from, m) {
-    if (m.proto !== PROTO) return; const mine = m.book.phones.find(p => p.pid === this.me); if (!mine) return; if (!(this.mode === 'join' || this.mode === 'lobby' && !this.host || this.mode === 'over' && !this.host && from === this.book.host)) return;
-    const name = this.name, people = this.people; if (this.book?.gid !== m.book.gid) { const met = this.met; this.reset(); this.met = met; this.name = name; this.people = people } this.mode = 'lobby'; this.role = 'guest'; this.book = m.book; this.lobby = m.lobby; this.people = m.lobby.seats.filter(s => s.pid === this.me).map(s => ({ name: s.name, piece: s.piece })); this.ui.change();
+    if (m.proto > PROTO) return; const mine = m.book.phones.find(p => p.pid === this.me); if (!mine) return; if (!(this.mode === 'join' || this.mode === 'lobby' && !this.host || this.mode === 'over' && !this.host && from === this.book.host)) return;
+    const name = this.name, people = this.people; if (this.book?.gid !== m.book.gid) { const met = this.met; this.reset(); this.met = met; this.name = name; this.people = people } this.use(m.theme); this.mode = 'lobby'; this.role = 'guest'; this.book = m.book; this.lobby = m.lobby; this.people = m.lobby.seats.filter(s => s.pid === this.me).map(s => ({ name: s.name, piece: s.piece })); this.ui.change();
   }
   onPacket(from, m) {
-    const B = this.book; if (m.proto !== PROTO || !(this.mode === 'join' || B && m.gid === B.gid)) return; if (B && m.gid === B.gid && m.term < B.term) return void this.say(from, { k: 'stale', term: B.term, host: B.host, live: this.live() });
+    const B = this.book; if (m.proto > PROTO || !(this.mode === 'join' || B && m.gid === B.gid)) return; if (B && m.gid === B.gid && m.term < B.term) return void this.say(from, { k: 'stale', term: B.term, host: B.host, live: this.live() });
     if (this.host) { if (m.term <= B.term) return; this.role = 'guest'; this.s = null; this.fresh() }
-    const k = this.keep.at(-1), jump = m.snap || !k || m.n !== k.n && m.n !== k.n + 1 || m.term !== k.term || this.gather; this.gather = false; this.role = 'guest'; this.book = m.book; this.voted = Math.max(this.voted, m.term); this.bid = null; this.denied = null; this.waitHost = null; this.mode = m.view.over ? 'over' : 'play';
+    this.use(m.view.theme); const k = this.keep.at(-1), jump = m.snap || !k || m.n !== k.n && m.n !== k.n + 1 || m.term !== k.term || this.gather; this.gather = false; this.role = 'guest'; this.book = m.book; this.voted = Math.max(this.voted, m.term); this.bid = null; this.denied = null; this.waitHost = null; this.mode = m.view.over ? 'over' : 'play';
     this.keep = [...this.keep.filter(x => x.term < m.term || x.term === m.term && x.r < m.r), { term: m.term, r: m.r, n: m.n, view: m.view, part: m.part, book: m.book, left: m.left }].slice(-TIME.keep); if (m.log) this.log = m.log; for (const e of m.ev) { const w = words(this.T, m.view, e); if (w) this.log.push([m.view.turn.n, w, e.e === 'turn' ? 1 : 0]) } if (this.log.length > 400) this.log = this.log.slice(-300);
     this.left = m.left; this.say(from, { k: 'got', r: m.r }); this.save(); if (jump && !m.snap && m.ev.length) { this.ui.packet({ ...m, ev: [], snap: true, log: this.log }) } else if (jump || m.ev.length || m.n !== k?.n) this.ui.packet({ ...m, snap: jump, log: this.log }); else this.seen(m.r); this.ui.change();
   }
@@ -251,7 +256,7 @@ export class Room {
   save() { if (!this.book || !['play', 'over'].includes(this.mode)) return; if (this.mode === 'over') return this.store.save(null); this.store.save({ v: 1, theme: this.T.id, name: this.name, role: this.role, book: this.book, voted: this.voted, r: this.r, left: this.left, log: this.log.slice(-120), keep: this.keep, s: this.host ? this.s : null }) }
   // opens a saved game. as 'host': it waits here for the others. as 'guest': it looks for the phone that hosts
   load(x, as) {
-    this.reset(); Object.assign(this, { name: x.name, book: x.book, voted: x.voted, r: x.r, left: x.left, log: x.log || [], keep: x.keep, s: x.s || null, mode: 'play' }); this.fresh();
+    this.use(x.theme); this.reset(); Object.assign(this, { name: x.name, book: x.book, voted: x.voted, r: x.r, left: x.left, log: x.log || [], keep: x.keep, s: x.s || null, mode: 'play' }); this.fresh();
     if (as === 'host') { this.role = this.s ? 'host' : 'guest'; this.openGather() } else { this.keep = this.own().map(k => ({ ...x.keep.at(-1), ...k })); this.s = null; this.role = 'guest' } for (const p of this.others) this.down[p] = this.now() - TIME.away; this.ui.change();
   }
   // the host lost too many phones, and a person here says to go on without them

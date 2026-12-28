@@ -1,0 +1,678 @@
+{
+ "id": "made-up-cities-40",
+ "proto": 2,
+ "name": "Made-up cities",
+ "game": "Tycoons & Thieves",
+ "tagline": "Buy it. Build it. Steal it.",
+ "money": "loot",
+ "start": 1800,
+ "bonus": 200,
+ "later": 30,
+ "bail": 60,
+ "cover": {
+  "thief": 50,
+  "frame": 60
+ },
+ "transport": [ 30, 60, 120, 240
+ ],
+ "utility": [ 5, 12
+ ],
+ "deck": "Make or Break",
+ "rarity": {
+  "Common": "#B8BEC6",
+  "Uncommon": "#3FA66B",
+  "Rare": "#2F7FD6",
+  "Legendary": "#E0A92E"
+ },
+ "pieces": [
+  {
+   "id": "jet",
+   "name": "Private jet",
+   "logo": "M97 50 Q92 39 76 38 H36 L20 14 H8 L14 42 Q7 47 13 56 L38 60 L22 84 H36 L66 60 H86 Q96 58 97 50 Z M70 45 H80 Q86 46 88 50 H70 Z M40 45 H47 V51 H40 Z M52 45 H59 V51 H52 Z"
+  },
+  {
+   "id": "yacht",
+   "name": "Luxury yacht",
+   "logo": "M2 60 L98 53 Q90 86 72 88 H18 Q6 84 2 60 Z M14 55 L24 40 H68 L84 50 Z M34 36 L40 23 H56 L66 36 Z M45 19 V6 H50 V19 Z M30 46 H64 L67 50 H28 Z"
+  },
+  {
+   "id": "van",
+   "name": "Getaway van",
+   "logo": "M4 22 H66 Q73 22 77 28 L90 48 Q97 50 97 57 V74 H88 A12 12 0 0 0 64 74 H38 A12 12 0 0 0 14 74 H4 Z M66 31 H57 V48 H78 Z M26 66 a9 9 0 1 0 .1 0 Z M76 66 a9 9 0 1 0 .1 0 Z"
+  },
+  {
+   "id": "skyscraper",
+   "name": "Skyscraper",
+   "logo": "M47 0 H53 V13 H63 V30 H76 V98 H24 V30 H37 V13 H47 Z M35 40 V50 H46 V40 Z M54 40 V50 H65 V40 Z M35 58 V68 H46 V58 Z M54 58 V68 H65 V58 Z M44 78 V98 H56 V78 Z"
+  },
+  {
+   "id": "safe",
+   "name": "Open safe",
+   "logo": "M8 8 H92 V84 H82 V94 H67 V84 H33 V94 H18 V84 H8 Z M19 19 V73 H81 V19 Z M50 25 a21 21 0 1 0 .1 0 Z M50 38 a8 8 0 1 0 .1 0 Z"
+  },
+  {
+   "id": "mask",
+   "name": "Robber’s mask",
+   "logo": "M2 32 Q26 14 50 30 Q74 14 98 32 Q99 70 73 75 Q58 75 50 60 Q42 75 27 75 Q1 70 2 32 Z M16 45 Q28 35 42 49 Q30 62 16 45 Z M84 45 Q72 35 58 49 Q70 62 84 45 Z"
+  }
+ ],
+ "look": {
+  "sound": "audio/",
+  "models": "models/",
+  "surfaces": "tex/",
+  "tunes": {
+   "table": {
+    "file": "m-table",
+    "loop": 66.20689342403628
+   },
+   "heist": {
+    "file": "m-heist",
+    "loop": 29.09090702947846
+   },
+   "win": {
+    "file": "m-win"
+   }
+  }
+ },
+ "cities": [
+  {
+   "name": "Mudwick",
+   "hex": "#8A94A0",
+   "house": 50
+  },
+  {
+   "name": "Pebble Bay",
+   "hex": "#8CC63F",
+   "house": 60
+  },
+  {
+   "name": "Cogford",
+   "hex": "#FF7F6B",
+   "house": 100
+  },
+  {
+   "name": "Saffron Hills",
+   "hex": "#F5A623",
+   "house": 110
+  },
+  {
+   "name": "Lilac Cross",
+   "hex": "#A98BD9",
+   "house": 150
+  },
+  {
+   "name": "Snowmere",
+   "hex": "#7FD1E8",
+   "house": 160
+  },
+  {
+   "name": "Neon Point",
+   "hex": "#E0218A",
+   "house": 200
+  },
+  {
+   "name": "Goldenreach",
+   "hex": "#D4AF37",
+   "house": 210
+  }
+ ],
+ "spaces": [
+  {
+   "name": "Start",
+   "type": "start"
+  },
+  {
+   "name": "Tin Row",
+   "type": "plot",
+   "price": 70,
+   "city": 0,
+   "rent": [ 5, 30, 70, 160, 210, 260
+   ]
+  },
+  {
+   "name": "Soot Lane",
+   "type": "plot",
+   "price": 70,
+   "city": 0,
+   "rent": [ 5, 30, 70, 160, 210, 260
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Rust Quay",
+   "type": "plot",
+   "price": 80,
+   "city": 0,
+   "rent": [ 7, 40, 100, 220, 290, 360
+   ]
+  },
+  {
+   "name": "Harbour Ferry",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Shell Lane",
+   "type": "plot",
+   "price": 110,
+   "city": 1,
+   "rent": [ 9, 50, 130, 290, 380, 470
+   ]
+  },
+  {
+   "name": "Crab Street",
+   "type": "plot",
+   "price": 110,
+   "city": 1,
+   "rent": [ 9, 50, 130, 290, 380, 470
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Lantern Pier",
+   "type": "plot",
+   "price": 130,
+   "city": 1,
+   "rent": [ 11, 60, 150, 350, 460, 570
+   ]
+  },
+  {
+   "name": "Jail / just visiting",
+   "type": "jail"
+  },
+  {
+   "name": "Piston Road",
+   "type": "plot",
+   "price": 150,
+   "city": 2,
+   "rent": [ 13, 70, 180, 420, 550, 680
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Solar Farm",
+   "type": "utility",
+   "price": 160
+  },
+  {
+   "name": "Kettle Yard",
+   "type": "plot",
+   "price": 170,
+   "city": 2,
+   "rent": [ 15, 80, 210, 480, 630, 780
+   ]
+  },
+  {
+   "name": "Night Train",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Spice Market",
+   "type": "plot",
+   "price": 190,
+   "city": 3,
+   "rent": [ 16, 80, 220, 510, 670, 830
+   ]
+  },
+  {
+   "name": "Lemon Steps",
+   "type": "plot",
+   "price": 190,
+   "city": 3,
+   "rent": [ 16, 80, 220, 510, 670, 830
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Kite Hill",
+   "type": "plot",
+   "price": 210,
+   "city": 3,
+   "rent": [ 18, 90, 250, 580, 760, 940
+   ]
+  },
+  {
+   "name": "Safe House",
+   "type": "safe"
+  },
+  {
+   "name": "Opera Walk",
+   "type": "plot",
+   "price": 230,
+   "city": 4,
+   "rent": [ 20, 100, 280, 640, 840, 1040
+   ]
+  },
+  {
+   "name": "Velvet Square",
+   "type": "plot",
+   "price": 230,
+   "city": 4,
+   "rent": [ 20, 100, 280, 640, 840, 1040
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Mask Alley",
+   "type": "plot",
+   "price": 250,
+   "city": 4,
+   "rent": [ 22, 110, 310, 700, 920, 1140
+   ]
+  },
+  {
+   "name": "Sky Shuttle",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Aurora Drive",
+   "type": "plot",
+   "price": 270,
+   "city": 5,
+   "rent": [ 24, 120, 340, 770, 1010, 1250
+   ]
+  },
+  {
+   "name": "Data Centre",
+   "type": "utility",
+   "price": 160
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Glacier Point",
+   "type": "plot",
+   "price": 290,
+   "city": 5,
+   "rent": [ 26, 130, 360, 830, 1090, 1350
+   ]
+  },
+  {
+   "name": "Busted!",
+   "type": "busted"
+  },
+  {
+   "name": "Arcade Avenue",
+   "type": "plot",
+   "price": 310,
+   "city": 6,
+   "rent": [ 28, 140, 390, 900, 1180, 1460
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Laser Street",
+   "type": "plot",
+   "price": 310,
+   "city": 6,
+   "rent": [ 28, 140, 390, 900, 1180, 1460
+   ]
+  },
+  {
+   "name": "Skyrail Plaza",
+   "type": "plot",
+   "price": 330,
+   "city": 6,
+   "rent": [ 30, 150, 420, 960, 1260, 1560
+   ]
+  },
+  {
+   "name": "Motorway Tolls",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Vault Street",
+   "type": "plot",
+   "price": 370,
+   "city": 7,
+   "rent": [ 36, 180, 500, 1150, 1510, 1870
+   ]
+  },
+  {
+   "name": "Bullion Row",
+   "type": "plot",
+   "price": 370,
+   "city": 7,
+   "rent": [ 36, 180, 500, 1150, 1510, 1870
+   ]
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Crown Heights",
+   "type": "plot",
+   "price": 420,
+   "city": 7,
+   "rent": [ 44, 220, 620, 1410, 1850, 2290
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "pickpocket",
+   "name": "Pickpocket",
+   "type": "crime",
+   "text": "Steal 150 from one player.",
+   "rarity": "Common",
+   "pic": "wallet",
+   "copies": 8,
+   "do": [
+    "cash", 150
+   ]
+  },
+  {
+   "id": "dog",
+   "name": "Guard dog",
+   "type": "protection",
+   "text": "Blocks one crime against you, with no roll.",
+   "rarity": "Common",
+   "pic": "dog",
+   "copies": 7,
+   "do": [
+    "block"
+   ]
+  },
+  {
+   "id": "scam",
+   "name": "Rent scam",
+   "type": "crime",
+   "text": "Take the next rent that one player earns.",
+   "rarity": "Common",
+   "pic": "case",
+   "copies": 6,
+   "do": [
+    "rent"
+   ]
+  },
+  {
+   "id": "thief",
+   "name": "Card thief",
+   "type": "crime",
+   "text": "Take one random secret card from a player.",
+   "rarity": "Common",
+   "pic": "cards",
+   "copies": 6,
+   "do": [
+    "card"
+   ]
+  },
+  {
+   "id": "frame",
+   "name": "Frame-up",
+   "type": "crime",
+   "text": "Send another player to jail.",
+   "rarity": "Uncommon",
+   "pic": "cuffs",
+   "copies": 5,
+   "do": [
+    "jail"
+   ]
+  },
+  {
+   "id": "heist",
+   "name": "House heist",
+   "type": "crime",
+   "text": "Steal one house.",
+   "rarity": "Uncommon",
+   "pic": "house",
+   "copies": 5,
+   "do": [
+    "house"
+   ]
+  },
+  {
+   "id": "insurance",
+   "name": "Insurance",
+   "type": "protection",
+   "text": "The bank pays you the value of what was stolen.",
+   "rarity": "Uncommon",
+   "pic": "shield",
+   "copies": 5,
+   "do": [
+    "repay"
+   ]
+  },
+  {
+   "id": "bill",
+   "name": "Small bill",
+   "type": "event",
+   "text": "Pay 50.",
+   "rarity": "Uncommon",
+   "pic": "bill",
+   "copies": 4,
+   "do": [
+    "bank", -50
+   ]
+  },
+  {
+   "id": "lucky",
+   "name": "Lucky day",
+   "type": "event",
+   "text": "Collect 100.",
+   "rarity": "Uncommon",
+   "pic": "coin",
+   "copies": 4,
+   "do": [
+    "bank", 100
+   ]
+  },
+  {
+   "id": "arson",
+   "name": "Arson",
+   "type": "crime",
+   "text": "Burn down one house, and nobody gets it.",
+   "rarity": "Uncommon",
+   "pic": "flame",
+   "copies": 4,
+   "do": [
+    "burn"
+   ]
+  },
+  {
+   "id": "hack",
+   "name": "Bank hack",
+   "type": "crime",
+   "text": "Steal 100 from every other player.",
+   "rarity": "Rare",
+   "pic": "laptop",
+   "copies": 3,
+   "do": [
+    "cashall", 100
+   ]
+  },
+  {
+   "id": "grab",
+   "name": "Land grab",
+   "type": "crime",
+   "text": "Take one property with no buildings on it.",
+   "rarity": "Rare",
+   "pic": "land",
+   "copies": 3,
+   "do": [
+    "land"
+   ]
+  },
+  {
+   "id": "detective",
+   "name": "Detective",
+   "type": "protection",
+   "text": "Take back what was stolen, and the thief goes to jail.",
+   "rarity": "Rare",
+   "pic": "lens",
+   "copies": 3,
+   "do": [
+    "undo"
+   ]
+  },
+  {
+   "id": "fresh",
+   "name": "Fresh start",
+   "type": "event",
+   "text": "Go to Start and collect 200.",
+   "rarity": "Rare",
+   "pic": "Start",
+   "copies": 2,
+   "do": [
+    "go", 0
+   ]
+  },
+  {
+   "id": "repairs",
+   "name": "Repairs",
+   "type": "event",
+   "text": "Pay 25 for each of your houses.",
+   "rarity": "Rare",
+   "pic": "tools",
+   "copies": 2,
+   "do": [
+    "perhouse", 25
+   ]
+  },
+  {
+   "id": "caught",
+   "name": "Caught out",
+   "type": "event",
+   "text": "Go straight to jail.",
+   "rarity": "Rare",
+   "pic": "siren",
+   "copies": 2,
+   "do": [
+    "arrest"
+   ]
+  },
+  {
+   "id": "ride",
+   "name": "Quick ride",
+   "type": "event",
+   "text": "Go on to the next transport space.",
+   "rarity": "Rare",
+   "pic": "Night Train",
+   "copies": 2,
+   "do": [
+    "next",
+    "transport"
+   ]
+  },
+  {
+   "id": "lawyer",
+   "name": "Good lawyer",
+   "type": "keep",
+   "text": "Gets you out of jail free, keep it until you need it.",
+   "rarity": "Rare",
+   "pic": "scales",
+   "copies": 2,
+   "do": [
+    "free"
+   ]
+  },
+  {
+   "id": "invite1",
+   "name": "Invitation",
+   "type": "event",
+   "text": "Go to Crown Heights. Collect 200 if you pass Start.",
+   "rarity": "Rare",
+   "pic": "letter",
+   "copies": 1,
+   "do": [
+    "go", 39
+   ]
+  },
+  {
+   "id": "invite2",
+   "name": "Invitation",
+   "type": "event",
+   "text": "Go to Opera Walk. Collect 200 if you pass Start.",
+   "rarity": "Rare",
+   "pic": "letter",
+   "copies": 1,
+   "do": [
+    "go", 21
+   ]
+  },
+  {
+   "id": "wrong",
+   "name": "Wrong turn",
+   "type": "event",
+   "text": "Go back 3 spaces.",
+   "rarity": "Rare",
+   "pic": "uturn",
+   "copies": 2,
+   "do": [
+    "back", 3
+   ]
+  },
+  {
+   "id": "birthday",
+   "name": "Birthday",
+   "type": "event",
+   "text": "Every player pays you 30.",
+   "rarity": "Rare",
+   "pic": "cake",
+   "copies": 2,
+   "do": [
+    "each", 30
+   ]
+  },
+  {
+   "id": "treat",
+   "name": "Your treat",
+   "type": "event",
+   "text": "You pay every player 30.",
+   "rarity": "Rare",
+   "pic": "cup",
+   "copies": 2,
+   "do": [
+    "each", -30
+   ]
+  },
+  {
+   "id": "jackpot",
+   "name": "Jackpot",
+   "type": "event",
+   "text": "Collect 400.",
+   "rarity": "Legendary",
+   "pic": "crown",
+   "copies": 1,
+   "do": [
+    "bank", 400
+   ]
+  },
+  {
+   "id": "raid",
+   "name": "Tax raid",
+   "type": "event",
+   "text": "Lose a quarter of your cash.",
+   "rarity": "Legendary",
+   "pic": "briefcase",
+   "copies": 1,
+   "do": [
+    "share", 0.25
+   ]
+  }
+ ]
+}

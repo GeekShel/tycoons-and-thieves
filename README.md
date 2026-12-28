@@ -23,7 +23,7 @@ Plain JavaScript modules and three.js. There is no build step: any web server th
 - `js/three/`: the 3D board. `js/board.js`: a flat board for phones without 3D.
 - `js/net/`: linked play. `room.js` is the shared game, `link.js` and `mesh.js` the links, `vault.js` the split saves, `play.js` and `qr.js` the screens and codes.
 - `js/intro/`: the ShelGeek intro when the game opens. It runs by itself over the game while that loads.
-- `theme/made-up-cities.json`: places, prices, cards and pieces.
+- `theme/made-up-cities-40.json`: places, prices, cards and pieces. `theme/made-up-cities.json` is the first board, of 36 spaces, kept so that games begun on it can be finished.
 - `sw.js`: keeps the whole game on the phone for playing offline.
 
 ## Making a new version

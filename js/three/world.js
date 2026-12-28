@@ -1,7 +1,7 @@
 // What stands on the board: houses, hotels, owners' badges, mortgage covers, pieces, dice, cards, and the things the scenes use.
 // sync() sets all of it from the game, so a scene can only ever show a result, never change one.
 import {T,G,cam,model,mat,wake} from './gfx.js';
-import {at,B,W,DD,C,SIDE,roundBox} from './board.js';
+import {at,B,W,DD,C,CK,SIDE,JAIL,N,roundBox} from './board.js';
 import {icon,F1,F2,face as cardFace,cardBack} from '../pics.js';
 import {lerp,E} from './time.js';
 import * as F from './fx.js';
@@ -9,17 +9,19 @@ import {P,COL,Piece,slot,lane} from './pieces.js';
 const S=G.scene,PI=Math.PI;export let O=null;
 // ---------- houses: one drawing call per material for all of them ----------
 const pool=[];let hp=null;const M=new T.Matrix4();
-function initHouses(){const src=model('house');src.updateMatrixWorld(true);hp=[];src.traverse(n=>{if(n.isMesh){const i=new T.InstancedMesh(n.geometry,n.material,96);i.userData.base=n.matrixWorld.clone();i.castShadow=i.receiveShadow=true;i.frustumCulled=false;i.count=0;S.add(i);hp.push(i)}});G.upd.add(()=>{if(hp.dirty)place();return false})}
+function initHouses(){const src=model('house');src.updateMatrixWorld(true);hp=[];src.traverse(n=>{if(n.isMesh){const i=new T.InstancedMesh(n.geometry,n.material,96);i.userData.src=n.matrixWorld.clone();i.castShadow=i.receiveShadow=true;i.frustumCulled=false;i.count=0;S.add(i);hp.push(i)}});sizes();G.upd.add(()=>{if(hp.dirty)place();return false})}
+// four houses fit beside each other on every board
+export let HK=1;function sizes(){HK=W/1.06;for(const i of hp)i.userData.base=new T.Matrix4().makeScale(HK,HK,HK).multiply(i.userData.src);BR=.34*HK}
 function place(){hp.dirty=false;let n=0;for(const h of pool){if(!h.on)continue;h.updateMatrix();for(const i of hp)i.setMatrixAt(n,M.multiplyMatrices(h.matrix,i.userData.base));n++}for(const i of hp){i.count=n;i.instanceMatrix.needsUpdate=true}}
 export const newHouse=()=>{let h=pool.find(x=>!x.on);if(!h){h=new T.Object3D();pool.push(h)}h.on=true;h.scale.setScalar(1);h.rotation.set(0,0,0);hp.dirty=true;return h};
 export const moved=()=>{hp.dirty=true;wake()};
-export const spot=(i,k,n)=>{const p=at(i),o=(k-(n-1)/2)*.262,hz=p.side%2===0;return{x:p.bx+(hz?0:o),z:p.bz+(hz?o:0),r:p.side===0?-PI/2:p.side===2?PI/2:0}};
+export const spot=(i,k,n)=>{const p=at(i),o=(k-(n-1)/2)*.262*HK,hz=p.side%2===0;return{x:p.bx+(hz?0:o),z:p.bz+(hz?o:0),r:p.side===0?-PI/2:p.side===2?PI/2:0}};
 export const HS={},HOT={},PIN={},HN={};
 export function houses(i,n){(HS[i]||[]).forEach(h=>h.on=false);HS[i]=[];HN[i]=n;if(HOT[i]){S.remove(HOT[i]);delete HOT[i]}if(n===5){const h=HOT[i]=model('hotel'),p=spot(i,0,1);h.position.set(p.x,0,p.z);h.rotation.y=p.r;S.add(h)}else for(let k=0;k<n;k++){const h=newHouse(),p=spot(i,k,n);h.position.set(p.x,0,p.z);h.rotation.y=p.r;HS[i].push(h)}moved()}
 // ---------- owner's mark: a badge with the logo of the owner's piece in the player's colour, on the leather beside the land ----------
 // Beside it and not on it, so it never covers a name, a price, houses, a piece or the mortgage sheet, and always has the same light ground
-export const BR=.34;let badG=null;const badM={};
-export const pinAt=i=>{const p=at(i),k=p.i%(SIDE+1),o=DD/2+.07+BR,n=SIDE,s=k===1?.42:k===2?.14:k===n?-.42:k===n-1?-.14:0;return{x:p.x-p.ox*o+p.dx*s,z:p.z-p.oz*o+p.dz*s}}; // those near a corner move over, so two sides don't meet there
+export let BR=.34;let badG=null;const badM={};
+export const pinAt=i=>{const p=at(i),k=p.i%(SIDE+1),o=DD/2+.07+BR,n=SIDE,s=k===1?.42:k===2?.15:k===n?-.42:k===n-1?-.15:0;return{x:p.x-p.ox*o+p.dx*s,z:p.z-p.oz*o+p.dz*s}}; // those near a corner move over, so two sides don't meet there
 const badge=n=>badM[n]??=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),dot=(r,f)=>{g.fillStyle=f;g.beginPath();g.arc(128,128,r,0,7);g.fill()};dot(128,COL[n]);dot(106,'#fffaf0');icon(g,n,128,128,150,COL[n]);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,roughness:.45,envMapIntensity:.5})})();
 export function owner(i,n){if(PIN[i]){S.remove(PIN[i]);delete PIN[i]}if(!n)return null;badG??=[new T.CylinderGeometry(BR+.022,BR+.03,.04,48),new T.CircleGeometry(BR,48).rotateX(-PI/2)];const g=new T.Group(),a=new T.Mesh(badG[0],mat('brass')),b=new T.Mesh(badG[1],badge(n));a.castShadow=a.receiveShadow=b.receiveShadow=true;a.position.y=.008;b.position.y=.0285;g.add(a,b);const p=pinAt(i);g.position.set(p.x,0,p.z);g.n=n;S.add(g);PIN[i]=g;wake();return g}
 // ---------- a mortgaged space is covered with a stamped sheet of smoked glass ----------
@@ -54,13 +56,16 @@ export const pieceOf=i=>L[i];
 export function setPlayers(names){for(const n in P)P[n].show(false);L=names.map(n=>P[n]);L.forEach(p=>p.rest(0))}
 // one bed for each prisoner
 const CELL=[[0,0,.86],[-.17,-.12,.5],[.17,-.12,.5],[-.17,.14,.5],[.17,.14,.5],[0,0,.5]];
-export const cell=(p,n,j)=>{const[a,b,k]=CELL[n>1?j+1:0],c=O.cell;return{x:c.x+.03+a,z:c.z+.02+b,y:p.n==='mask'?(n>1?.36:.46):c.y,k:n>1?k:p.n==='yacht'?.74:.86,yaw:p.front?0:.35}};
+export const cell=(p,n,j)=>{const[a,b,k]=CELL[n>1?j+1:0],c=O.cell;return{x:c.x+(.03+a)*CK,z:c.z+(.02+b)*CK,y:p.n==='mask'?(n>1?.36:.46):c.y,k:n>1?k:p.n==='yacht'?.74:.86,yaw:p.front?0:.35}};
 export function mates(V,i,jail,who){const o=[];V.pos.forEach((q,j)=>{if(V.alive[j]&&q===i&&!!V.jail[j]===!!jail)o.push(j)});if(who!==undefined&&!o.includes(who))o.push(who);return o.sort((a,b)=>a-b)}
-const goal=(V,i)=>{const p=L[i],m=mates(V,V.pos[i],V.jail[i],i),j=m.indexOf(i);if(V.jail[i])return{...cell(p,m.length,j),i:9,cell:1};const q=slot(V.pos[i],m.length,j),a=lane(V.pos[i]);return{x:a.lx+q.x,z:a.lz+q.z,k:q.k,q,i:V.pos[i]}};
+const goal=(V,i)=>{const p=L[i],m=mates(V,V.pos[i],V.jail[i],i),j=m.indexOf(i);if(V.jail[i])return{...cell(p,m.length,j),i:JAIL,cell:1};const q=slot(V.pos[i],m.length,j),a=lane(V.pos[i]);return{x:a.lx+q.x,z:a.lz+q.z,k:q.k,q,i:V.pos[i]}};
 const sit=(p,g)=>{p.rest(g.i,g.q||{x:0,z:0,k:g.k});if(g.cell){p.x=g.x;p.z=g.z;p.y=g.y;p.yaw=g.yaw;p.put()}};
 export function endTween(){if(!tw)return;const t=tw;tw=null;G.upd.delete(t.f);for(const[p,g]of t.L)sit(p,g)}
 export function arrange(V,slow){endTween();const mv=[];L.forEach((p,i)=>{p.show(!!V.alive[i]);if(!V.alive[i])return;const g=goal(V,i),far=Math.hypot(p.x-g.x,p.z-g.z);if(slow&&(far>.02||Math.abs(p.k-g.k)>.02)&&far<1.8&&!g.cell)mv.push([p,g,{x:p.x,z:p.z,k:p.k}]);else sit(p,g)});
   if(!mv.length)return;const t=tw={L:mv};let k=0;t.f=dt=>{k=Math.min(1,k+dt*4*(G.speed?.()||1));const e=E.io(k);for(const[p,g,a]of mv){p.x=lerp(a.x,g.x,e);p.z=lerp(a.z,g.z,e);p.k=lerp(a.k,g.k,e);p.put()}if(k>=1)endTween();return true};G.upd.add(t.f);wake()}
+// the game changes to a board with other spaces: everything that stands on one goes first
+export function clearSpaces(){for(let i=0;i<N;i++){houses(i,0);owner(i,null);cover(i,false)}mark(-1)}
+export function newSpaces(){sizes();badG?.forEach(g=>g.dispose());badG=null;hp.dirty=true}
 // everything a scene brought is put away again
 export function tidy(keep){for(const m of out)m.visible=false;out.clear();if(!keep)X.cards.forEach(c=>{c.visible=false;setFace(c,null)});X.match.visible=X.podium.visible=X.laptop.visible=false;A.show(false);F.gl.hide();F.gr.hide();for(const f of G.flash)f.intensity=0;O.door.position.x=O.doorX;O.tiles.forEach((t,i)=>{if(!t)return;const p=at(i);t.position.set(p.x,-.05,p.z);t.quaternion.identity()});dice.forEach(d=>d.visible=true);wake()}
 // the board as the game says it is. V: {pos,jail,alive,land}, names: piece of each player
