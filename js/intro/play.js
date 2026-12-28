@@ -1,5 +1,5 @@
 // Plays the ShelGeek intro in a box that covers the screen, then takes the box away. Whatever goes wrong, the box goes.
-//   await playIntro({ box, sound: { wide, tall }, until: () => gameReady, onStill })
+//   await playIntro({ box, sound: { wide, tall }, until: () => gameReady, onStill, onFade })
 // A tap, a click or any key skips it, and so does leaving the page. With "reduce motion" on, the finished logo just fades in, silently.
 // Browsers keep a page silent until the first tap: when sound isn't allowed yet, the intro simply plays without it.
 import { draw, prepare, times, upright, BG } from './draw.js';
@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), within = (p, ms) => Pro
 const HOLD = 2.7, FADE = 800; // seconds that the finished logo stands, counted from the first picture that is really still; then the fade into the game, in ms
 // the fade is timed by the pictures shown, not by a clock: when the phone is busy, a clock would run out unseen and the game would just jump in
 const fade = async (box, ms) => { let a = null; try { a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }) } catch { } if (a?.finished) await within(a.finished.catch(() => { }), ms + 2500); else { box.style.transition = `opacity ${ms}ms`; box.style.opacity = 0; await sleep(ms) } };
-export async function playIntro({ box, sound = null, volume = .7, audio = null, until = null, onStill = null, calm = matchMedia('(prefers-reduced-motion: reduce)').matches }) {
+export async function playIntro({ box, sound = null, volume = .7, audio = null, until = null, onStill = null, onFade = null, calm = matchMedia('(prefers-reduced-motion: reduce)').matches }) {
   let over = false, ac = null, gain = null, node = null, skip; const skipped = new Promise(r => skip = () => r('skip'));
   const stop = e => { e.preventDefault(); e.stopPropagation(); skip() }, key = e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) stop(e) }, away = () => { if (document.hidden) skip() };
   for (const k of ['pointerup', 'click']) box.addEventListener(k, stop); addEventListener('keydown', key, true); document.addEventListener('visibilitychange', away);
@@ -27,5 +27,5 @@ export async function playIntro({ box, sound = null, volume = .7, audio = null, 
   try { onStill?.() } catch { }
   removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', away);
   if (gain) try { gain.gain.setTargetAtTime(0, ac.currentTime, how === 'skip' ? .05 : .12); node.stop(ac.currentTime + .8) } catch { }
-  if (how !== 'fault') await fade(box, how === 'skip' ? 300 : FADE); over = true; box.remove(); if (ac && !audio) setTimeout(() => ac.close?.().catch?.(() => { }), 900); return how;
+  if (how !== 'fault') { const ms = how === 'skip' ? 300 : FADE; try { onFade?.(ms) } catch { } await fade(box, ms) } over = true; box.remove(); if (ac && !audio) setTimeout(() => ac.close?.().catch?.(() => { }), 900); return how;
 }
