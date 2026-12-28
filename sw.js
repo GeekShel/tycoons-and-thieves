@@ -1,6 +1,6 @@
 /* Tycoons & Thieves: keeps the whole game on the phone, so it opens with no internet and never mixes two versions.
    The list of files is written by tools/release.mjs. Only files that changed are downloaded again. */
-const VERSION = "0.3.2", FILES = {
+const VERSION = "0.3.3", FILES = {
   "audio/build.mp3": "1e0f6d8e4ff3",
   "audio/card.mp3": "14c7494e1384",
   "audio/cash.mp3": "c8ffa475768a",
@@ -41,7 +41,7 @@ const VERSION = "0.3.2", FILES = {
   "audio/van.mp3": "640faa9227fe",
   "audio/whoosh.mp3": "e13a630fe120",
   "audio/yacht.mp3": "0f42cd4713f0",
-  "css/game.css": "301a76bc1496",
+  "css/game.css": "3b1182b57143",
   "fonts/abril.woff2": "f689b22f0b97",
   "fonts/barlow500.woff2": "2bb52fb4fc06",
   "fonts/barlow600.woff2": "87bea23eaaae",
@@ -60,15 +60,15 @@ const VERSION = "0.3.2", FILES = {
   "img/skyscraper.webp": "095b65a920e7",
   "img/van.webp": "01baf9ec8937",
   "img/yacht.webp": "3e0f85d73c73",
-  "js/app.js": "96eaef76469e",
+  "js/app.js": "c31b37e20059",
   "js/board.js": "48473255f2fa",
   "js/computer.js": "a8c2639cbd64",
   "js/intro/draw.js": "837129c4d27e",
-  "js/intro/open.js": "3d8c12de012a",
-  "js/intro/play.js": "4ca0c3db846b",
+  "js/intro/open.js": "96dba9342f08",
+  "js/intro/play.js": "eafbb73039dd",
   "js/intro/shape.js": "7f57b7a2f2c8",
   "js/kit.js": "db18fa30fbcc",
-  "js/main.js": "134983e7c9a4",
+  "js/main.js": "896047cb8d22",
   "js/net/code.js": "098b2f938a06",
   "js/net/link.js": "b141a08b5af5",
   "js/net/mesh.js": "0108aa2cb983",
@@ -150,7 +150,7 @@ const VERSION = "0.3.2", FILES = {
   "tex/weave_n.webp": "f0c958ccfdff",
   "tex/yacht_ao.webp": "8abbcb366a02",
   "theme/made-up-cities.json": "d95db660c321",
-  "index.html": "c16698994527",
+  "index.html": "a4cab7b1c05d",
   "manifest.webmanifest": "f47134c4a19f"
 };
 const CACHE = "tat-" + VERSION, LIST = "tat-files.json";

@@ -1,4 +1,4 @@
-import { $, h, btn, store, shut, sheet } from './kit.js'; import * as Table from './table.js'; import { title, setup, over, help, BOTS } from './setup.js'; import { set, keep, picture, sound } from './settings.js'; import { snd } from './sound.js'; import * as Play from './net/play.js'; import { app, onSite, setup as setupApp } from './app.js'; import { ahead } from './three/list.js';
+import { $, h, btn, store, shut, sheet } from './kit.js'; import * as Table from './table.js'; import { title, setup, over, help, BOTS } from './setup.js'; import { set, keep, picture, sound } from './settings.js'; import { snd } from './sound.js'; import * as Play from './net/play.js'; import { app, onSite, whole, setup as setupApp } from './app.js'; import { ahead } from './three/list.js';
 {
   // the intro runs over all this on its own (js/intro/open.js). A fault in it, or a file that didn't come, only means no intro
   const intro = import('./intro/open.js').catch(e => { console.warn('Intro: ' + e.message); document.documentElement.classList.remove('opening'); $('#intro')?.remove(); return { still: 0, done: 0, ready() { } } });
@@ -25,8 +25,8 @@ import { $, h, btn, store, shut, sheet } from './kit.js'; import * as Table from
   Play.init({ T, front, UI, show(w) { if (w !== 'game' && where === 'game') Table.leaveTable(); show(w) }, async wait3() { show('game'); if (picture.state === 'loading') await wait3() } });
   app.change = () => { if (where === 'title' && !document.querySelector('.veil')) UI.title() }; setupApp(() => where === 'title', after('done'));
   $('#menu').onclick = Table.menu; $('#zoom').onclick = Table.zoom; $('#fit').onclick = Table.wholeBoard; $('#skip').onclick = Table.skipNow;
-  document.addEventListener('click', e => { snd.start(); if (e.target.closest?.('button')) snd.fx('tap', { v: .4 }) }, true);
-  UI.title(); $('#load')?.remove(); intro.then(i => i.ready());
+  document.addEventListener('click', e => { whole(); snd.start(); if (e.target.closest?.('button')) snd.fx('tap', { v: .4 }) }, true);
+  UI.title(); $('#load')?.remove(); intro.then(i => i.ready(settled));
   // while the intro moves, only the 3D files are fetched. The 3D board itself is built once the logo stands still
   let moving = true; if (!navigator.serviceWorker?.controller) ahead(T.look, () => moving); Promise.race([after('still'), new Promise(r => setTimeout(r, 15000))]).catch(() => { }).then(() => { moving = false; start3() });
 }

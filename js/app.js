@@ -1,9 +1,16 @@
 // The installed game: keeps every file on the phone so that it opens with no internet, installs from the title, and takes new versions quietly.
-export const VERSION = '0.3.2';
+export const VERSION = '0.3.3';
 // only on its own website: a test page inside another app can't be installed, and can't link phones
 export const onSite = /\.github\.io$/.test(location.hostname) || location.search.includes('app=1');
 const mode = m => !!globalThis.matchMedia?.(`(display-mode: ${m})`).matches;
 export const installed = mode('fullscreen') && !document.fullscreenElement || mode('standalone') || navigator.standalone === true;
+// An installed game on Android can be kept out of the strip at the top of the screen, where the time and the camera are. The phone gives the whole
+// screen only to full screen that a touch asked for, so the first tap asks. Nothing happens where there is no strip, in a browser tab, or on a computer.
+let tries = 0; const strip = () => Math.max(screen.height - innerHeight, screen.width - innerWidth) > 4;
+export function whole() {
+  const d = document.documentElement; if (!installed || document.fullscreenElement || !d.requestFullscreen || tries > 2 || !globalThis.matchMedia?.('(pointer: coarse)').matches || !strip() || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  try { d.requestFullscreen({ navigationUI: 'hide' })?.then(() => tries = 0, () => tries++) } catch { tries++ }
+}
 export const app = { saved: 'no', ask: null, change: null, async install() { const a = app.ask; app.ask = null; app.change?.(); try { await a?.prompt() } catch {} } }; // saved: no, saving, yes
 const set = v => { if (app.saved !== v) { app.saved = v; app.change?.() } };
 // idle: may a new version go in now? after: the intro has gone
