@@ -1,8 +1,8 @@
-import { $, h, btn, store, shut, sheet } from './kit.js'; import * as Table from './table.js'; import { title, setup, over, help, BOTS } from './setup.js'; import { set, keep, picture, sound } from './settings.js'; import { snd } from './sound.js'; import { logos } from './pics.js'; import * as Play from './net/play.js'; import { app, onSite, whole, setup as setupApp } from './app.js'; import { ahead } from './three/list.js';
+import { $, h, btn, store, shut, sheet } from './kit.js'; import * as Table from './table.js'; import { title, setup, over, help, BOTS } from './setup.js'; import { set, keep, picture, sound } from './settings.js'; import { snd } from './sound.js'; import { logos } from './pics.js'; import * as Play from './net/play.js'; import { app, onSite, strip, watchStrip, setup as setupApp } from './app.js'; import { ahead } from './three/list.js';
 {
   // the intro runs over all this on its own (js/intro/open.js). A fault in it, or a file that didn't come, only means no intro
   const intro = import('./intro/open.js').catch(e => { console.warn('Intro: ' + e.message); document.documentElement.classList.remove('opening'); $('#intro')?.remove(); return { still: 0, done: 0, ready() { } } });
-  const after = k => intro.then(i => i[k]), again = () => intro.then(i => i.again?.({ audio: snd.on ? snd.c : null })).finally(() => snd.apply());
+  const after = k => intro.then(i => i[k]), again = () => intro.then(i => i.again?.({ audio: snd.on ? snd.c : null })).finally(() => { snd.apply(); strip() }); watchStrip(); after('done').then(strip);
   const [T, first] = await Promise.all(['made-up-cities-40', 'made-up-cities'].map(async f => (await fetch(`theme/${f}.json`)).json())), boards = { [T.id]: T, [first.id]: first }; // new games use T; games from before 0.4.0 go on on the first board, of 36 spaces
   await Promise.all(['400 20px "Abril Fatface"', '500 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '700 20px "Barlow Condensed"', '500 16px Barlow'].map(f => document.fonts.load(f).catch(() => { })));
   const front = $('#front'), table = $('#table'), hot = null; logos([...first.pieces, ...T.pieces]); snd.dir = T.look.sound; snd.tunes = T.look.tunes; sound();
@@ -26,7 +26,7 @@ import { $, h, btn, store, shut, sheet } from './kit.js'; import * as Table from
   Play.init({ T, boards, front, UI, show(w) { if (w !== 'game' && where === 'game') Table.leaveTable(); show(w) }, async wait3() { show('game'); if (picture.state === 'loading') await wait3() } });
   app.change = () => { if (where === 'title' && !document.querySelector('.veil')) UI.title() }; setupApp(() => where === 'title', after('done'));
   $('#menu').onclick = Table.menu; $('#zoom').onclick = Table.zoom; $('#fit').onclick = Table.wholeBoard; $('#skip').onclick = Table.skipNow;
-  document.addEventListener('click', e => { whole(); snd.start(); if (e.target.closest?.('button')) snd.fx('tap', { v: .4 }) }, true);
+  document.addEventListener('click', e => { snd.start(); if (e.target.closest?.('button')) snd.fx('tap', { v: .4 }) }, true);
   UI.title(); $('#load')?.remove(); intro.then(i => i.ready(settled));
   // while the intro moves, only the 3D files are fetched. The 3D board itself is built once the logo stands still
   let moving = true; if (!navigator.serviceWorker?.controller) ahead(T.look, () => moving); Promise.race([after('still'), new Promise(r => setTimeout(r, 15000))]).catch(() => { }).then(() => { moving = false; start3() });
