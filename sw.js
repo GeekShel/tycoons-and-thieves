@@ -1,6 +1,6 @@
 /* Tycoons & Thieves: keeps the whole game on the phone, so it opens with no internet and never mixes two versions.
    The list of files is written by tools/release.mjs. Only files that changed are downloaded again. */
-const VERSION = "1.0.0", FILES = {
+const VERSION = "1.0.1", FILES = {
   "audio/build.mp3": "1e0f6d8e4ff3",
   "audio/card.mp3": "14c7494e1384",
   "audio/cash.mp3": "c8ffa475768a",
@@ -60,7 +60,7 @@ const VERSION = "1.0.0", FILES = {
   "img/skyscraper.webp": "095b65a920e7",
   "img/van.webp": "01baf9ec8937",
   "img/yacht.webp": "3e0f85d73c73",
-  "js/app.js": "062f5410f159",
+  "js/app.js": "63dba9594c12",
   "js/board.js": "6546e1e4a578",
   "js/computer.js": "a8c2639cbd64",
   "js/intro/draw.js": "837129c4d27e",
@@ -72,15 +72,15 @@ const VERSION = "1.0.0", FILES = {
   "js/net/code.js": "098b2f938a06",
   "js/net/link.js": "b141a08b5af5",
   "js/net/mesh.js": "0108aa2cb983",
-  "js/net/near.js": "8c1a3836d359",
-  "js/net/play.js": "8a258d25f1f7",
+  "js/net/near.js": "fd77fffa13d7",
+  "js/net/play.js": "d42d0e2e43d7",
   "js/net/qr.js": "5f7e3c951660",
   "js/net/room.js": "41fd50228e09",
   "js/net/vault.js": "37a912b7db8c",
   "js/pics.js": "f5476fec2f65",
   "js/rules.js": "100ba6f2adc6",
   "js/settings.js": "4257089e5696",
-  "js/setup.js": "2a96fbac4eea",
+  "js/setup.js": "fea42af9cd6f",
   "js/sound.js": "1c1b6729c8de",
   "js/table.js": "033f21e2deb7",
   "js/three/board.js": "049af6213079",

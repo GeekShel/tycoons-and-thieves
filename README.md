@@ -9,7 +9,8 @@ Open the page in Chrome on a phone and wait until the title says "Opens without 
 
 - **On one phone:** New game, On this phone. Pass the phone around.
 - **On several phones:** put them all on the same Wi-Fi, or on one phone's hotspot. It needs no internet. One phone taps New game, On several phones. The others tap Join a game. Each pair of phones scans one code each.
-- **If they don't link on Android 17 or newer:** Settings, Apps, Chrome, Permissions, Nearby devices, Allow. Then close the game fully and open it again.
+- **On Android 17 or newer** a browser needs the Nearby devices permission to reach other phones. If the phone looks blocked, the game shows an **Allow** button that makes Chrome ask for it. If no question comes up: Settings, Apps, Chrome, Permissions, Nearby devices, Allow. Then close the game fully and open it again.
+- **On an iPhone or iPad** use Safari.
 
 ## How several phones play together
 The phones talk to each other directly (WebRTC), with no server. One phone hosts and runs the rules. After every move it sends each phone what that player may see, and a copy of the save. If the host's phone goes away, another one takes over.
@@ -21,7 +22,7 @@ Plain JavaScript modules and three.js. There is no build step: any web server th
 
 - `js/rules.js`: every rule, no drawing. `js/computer.js`: the computer players. `js/table.js`: replays what happened and asks the players.
 - `js/three/`: the 3D board. `js/board.js`: a flat board for phones without 3D.
-- `js/net/`: linked play. `room.js` is the shared game, `link.js` and `mesh.js` the links, `vault.js` the split saves, `play.js` and `qr.js` the screens and codes.
+- `js/net/`: linked play. `room.js` is the shared game, `link.js` and `mesh.js` the links, `vault.js` the split saves, `play.js` and `qr.js` the screens and codes, `near.js` the Nearby devices check and question.
 - `js/intro/`: the ShelGeek intro when the game opens. It runs by itself over the game while that loads.
 - `theme/made-up-cities-40.json`: places, prices, cards and pieces. `theme/made-up-cities.json` is the first board, of 36 spaces, kept so that games begun on it can be finished.
 - `sw.js`: keeps the whole game on the phone for playing offline.
