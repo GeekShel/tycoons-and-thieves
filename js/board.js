@@ -7,7 +7,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export class Board {
   constructor(T, root, onTap) {
     this.T = T; this.root = root; this.cells = []; this.tok = [];
-    const n = this.n = T.spaces.length / 4; this.bd = h('div', { className: 'bd', style: { '--n': n - 1 } }); T.spaces.forEach((x, i) => {
+    const n = this.n = T.spaces.length / 4; this.bd = h('div', { className: 'bd' + (n > 9 ? ' n9' : ''), style: { '--n': n - 1 } }); T.spaces.forEach((x, i) => {
       const [c, r] = at(i, n), side = i / n | 0, corner = i % n === 0, ct = T.cities[x.city];
       const cell = h('button', { type: 'button', className: `c s${side} ${corner ? 'corner' : x.type}`, style: { 'grid-column': c, 'grid-row': r, ...(ct && { '--city': ct.hex }) }, 'aria-label': x.name + (x.price ? ', ' + x.price : ''), on: () => onTap(i) });
       const im = (n, col = '#2a2018') => h('img', { src: pic(n, col), alt: '' });
