@@ -1,5 +1,5 @@
 // This phone's end of a linked game: the links (mesh.js), the shared game (room.js), the screens for joining, and what the table asks for.
-import { h, $, btn, sheet, shut, sheetOpen, store, pick } from '../kit.js'; import * as Table from '../table.js'; import { COL } from '../board.js'; import { Room, MAX } from './room.js'; import { Mesh } from './mesh.js'; import { code, scanner, askCamera, cameraState } from './qr.js'; import { nearby, android, apple, safari, mayAsk, surely, ask, answer } from './near.js'; import { possessive } from '../words.js';
+import { h, $, btn, sheet, shut, sheetOpen, store, pick } from '../kit.js'; import * as Table from '../table.js'; import { COL } from '../board.js'; import { Room, MAX } from './room.js'; import { Mesh } from './mesh.js'; import { code, scanner, askCamera, cameraState } from './qr.js'; import { nearby, apple, safari, mayAsk, surely, ask, answer } from './near.js'; import { possessive } from '../words.js';
 let T, boards, UI, front, show, wait3, room = null, mesh = null, timer = 0, awake = null, at = '', flow = null, table = false, held = [], showing = false;
 const id = () => { let p = store.get('phone'); if (typeof p !== 'string') { p = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => v.toString(16).padStart(2, '0')).join(''); store.set('phone', p) } return p };
 const face = (piece, cls = '') => h('img', { className: 'face ' + cls, src: `img/${piece}.webp`, alt: '' });
@@ -107,34 +107,49 @@ function gather() {
 }
 
 // ---------- the two codes ----------
-const early = () => mayAsk().then(m => m && nearby()); // so that the answer is there when the codes are wanted
+const early = async () => { if (await cameraState() === 'granted') nearby() }; // so that the answer is there when the codes are wanted
 function closeFlow() { flow?.scan?.stop(); clearInterval(flow?.timer); const l = flow?.link; flow = null; if (l && !l.pid) mesh?.drop(l) }
 function near(l, state) { if (state === 'known' && flow?.link === l) { const f = flow; flow = null; f.scan?.stop(); clearInterval(f.timer); if (sheetOpen()?.tag === 'link' && f.box === sheetOpen().veil) shut(); f.done?.(l.pid) } }
 function step(title, kids) { const f = flow; sheet(title, [...kids, f.tip, btn('Cancel', () => { closeFlow(); shut(); change() }, 'soft wide')], { locked: true, kind: 'wide', tag: 'link' }); f.box = sheetOpen().veil }
-function newFlow() { closeFlow(); const f = flow = { tip: h('div', { className: 'tip', hidden: true }) }; mayAsk().then(async may => { if ((!may || noGate) && await nearby() === 'blocked' && flow === f) tip(f, true) }); return f }
+function newFlow() { closeFlow(); const f = flow = { tip: h('div', { className: 'tip', hidden: true }) }; mayAsk().then(v => f.may = v); return f }
 // Android 17 keeps a browser away from other phones until it is allowed
 const inSettings = 'Settings, Apps, Chrome, Permissions, Nearby devices: Allow. If Tycoons & Thieves has its own entry in Apps, allow it there too. Then close the game fully and open it again.';
-function tip(f, blocked) { f.tip.hidden = false; f.tip.replaceChildren(...[h('p', {}, h('b', {}, blocked ? 'This phone seems to keep the game away from other phones.' : 'Not linked yet, still trying. Check on both phones:')), h('ul', {}, apple ? !safari && h('li', {}, 'On an iPhone or iPad, use Safari. Another browser may have to be allowed under Settings, Privacy & Security, Local Network.') : (android() >= 17 || blocked) && h('li', {}, inSettings), h('li', {}, 'Both are on the same Wi-Fi, or on the hotspot of one of them.'), h('li', {}, 'Both screens are on.'), !blocked && h('li', {}, 'Mobile data off can help. Some Wi-Fi keeps phones apart: then use a hotspot.'))]) }
-// ...so a phone that looks blocked first gets a button that makes the browser ask for it. Nothing here stops the linking: "Go on without it" is always there
-let noGate = false;
-async function allow(f) {
-  if (noGate || room?.others.some(p => mesh.linked(p)) || !await mayAsk()) return flow === f; let r = surely(); const t = setTimeout(() => { if (flow === f) step('One moment', [h('p', { className: 'big' }, 'Checking that this phone can reach the others.')]) }, 250); r = await r; clearTimeout(t); if (flow !== f) return false; if (r !== 'blocked') return true;
-  return new Promise(ok => {
-    const live = h('p', { role: 'status', hidden: true }), steps = h('div', { className: 'tip', hidden: true }, h('p', {}, h('b', {}, 'No question, or still blocked? Then allow it in the phone’s settings:')), h('p', {}, inSettings)), go = btn('Allow', () => press(), 'gold wide'), end = v => { f.timer = clearInterval(f.timer); ok(v) }; let tries = 0, busy = false;
-    const press = () => { tries = 0; steps.hidden = true; live.hidden = false; live.textContent = 'Tap Allow on each question that comes up.'; go.textContent = 'Ask again'; ask(); if (!f.timer) f.timer = setInterval(look, 700) };
-    // looks again and again, so it goes on by itself, also when the permission was given in the phone's settings
-    const look = async () => { if (busy || document.hidden) return; busy = true; const r = await nearby(), a = await answer(); busy = false; if (flow !== f) return; if (r === 'free') return end(true); if (++tries > 1 || a === 'denied') { steps.hidden = false; live.textContent = 'This phone still looks blocked. The game keeps checking.' } };
-    step('Allow nearby devices', [h('p', { className: 'big' }, 'This phone seems to keep the game away from other phones.'), h('p', {}, 'Tap Allow, and the browser asks for it. Your phone may ask once more after that.'), live, steps, go, btn('Go on without it', () => { noGate = true; tip(f, true); end(true) }, 'wide')]);
-  });
+function tip(f) { f.tip.hidden = false; f.tip.replaceChildren(...[h('p', {}, h('b', {}, 'Not linked yet, still trying. Check on both phones:')), h('ul', {}, apple ? !safari && h('li', {}, 'On an iPhone or iPad, use Safari. Another browser may have to be allowed under Settings, Privacy & Security, Local Network.') : f.may && h('li', {}, inSettings), h('li', {}, 'Both are on the same Wi-Fi, or on the hotspot of one of them.'), h('li', {}, 'Both screens are on.'), h('li', {}, 'Mobile data off can help. Some Wi-Fi keeps phones apart: then use a hotspot.'))]) }
+// ...so before the codes the game looks at the network, and only stops where something is clearly in the way. "Go on" is always there
+const skip = { net: false, allow: false };
+async function ready(f) {
+  for (; ;) {
+    if (flow !== f) return false; if (skip.net || room?.others.some(p => mesh.linked(p))) return true; const t = setTimeout(() => { if (flow === f) step('One moment', [h('p', { className: 'big' }, 'Checking the network.')]) }, 300), r = await surely(); clearTimeout(t); if (flow !== f) return false;
+    if (r === 'mobile' || r === 'none') { if (!await noNet(f, r)) return flow === f } else if (r === 'blocked' && !skip.allow && await mayAsk()) return allow(f); else return true;
+  }
 }
+// looks again and again while a sheet is up, and stops when now() says so
+function watch(f, now, ms = 700) { let busy = false; clearInterval(f.timer); f.timer = setInterval(async () => { if (busy || document.hidden) return; busy = true; try { const r = await nearby(); if (flow === f && f.timer) await now(r) } finally { busy = false } }, ms) }
+// true: there is a network now, look once more. false: go on without
+const noNet = (f, r) => new Promise(ok => {
+  const end = v => { f.timer = clearInterval(f.timer); ok(v) };
+  step('Join the same network first', [h('p', { className: 'big' }, r === 'none' ? 'This phone isn’t on a network yet.' : 'This phone seems to be on mobile data only.'), h('p', {}, 'Put it on the same Wi-Fi as the other phones, or turn on the hotspot of one of them. It needs no internet.'), h('p', { className: 'fine', role: 'status' }, 'The game goes on by itself once it finds one.'), btn('Go on anyway', () => { skip.net = true; end(false) }, 'wide')]);
+  watch(f, r => { if (r !== 'mobile' && r !== 'none') end(true) });
+});
+const allow = f => new Promise(ok => {
+  const live = h('p', { role: 'status', hidden: true }), steps = h('div', { className: 'tip', hidden: true }, h('p', {}, inSettings)), go = btn('Allow', () => press(), 'gold wide'), on = btn('Go on without it', () => { skip.allow = true; end() }, 'wide'), end = () => { f.timer = clearInterval(f.timer); ok(flow === f) }; let tries = 0, was = null;
+  const press = async () => {
+    tries = 0; steps.hidden = true; live.hidden = false; live.textContent = 'Tap Allow on each question that comes up.'; go.textContent = 'Ask again'; go.className = 'b gold wide'; on.className = 'b wide'; was = await answer(); if (flow !== f) return; ask();
+    watch(f, async r => { // goes on by itself, also when the permission was given in the phone's settings. The browser's own yes counts more than the check here
+      const a = await answer(); if (flow !== f || !f.timer) return; if (r !== 'blocked' || a === 'granted' && was !== 'granted' && tries) return end(); if (++tries < 2 && a !== 'denied') return;
+      steps.hidden = false; live.textContent = 'The game still can’t see other phones, but it may be wrong. If Nearby devices is already allowed, just go on.'; on.textContent = 'Go on'; on.className = 'b gold wide'; go.className = 'b wide';
+    });
+  };
+  step('Allow nearby devices', [h('p', { className: 'big' }, 'This phone seems to keep the game away from other phones.'), h('p', {}, 'Tap Allow, and the browser asks for it. Your phone may ask once more after that.'), live, steps, go, on]);
+});
 async function camera(f, why) { if (await cameraState() === 'granted') return flow === f; return new Promise(ok => { step('The camera', [h('p', { className: 'big' }, why), h('p', {}, 'It only reads the codes. No picture is kept or sent.'), btn('Go on', async () => { await askCamera(); ok(flow === f) }, 'gold wide')]) }) }
 function linking(f) {
   const live = h('p', { className: 'fine', role: 'status' }, 'This takes a few seconds.'), t0 = Date.now(); step('Linking the phones', [h('p', { className: 'big' }, 'Keep both screens on.'), live]);
-  f.timer = setInterval(async () => { if (flow !== f) return; const w = await f.link.wire(), n = Math.round((Date.now() - t0) / 1000); live.textContent = (w.back ? 'The phones reach each other. Almost there.' : w.heard ? 'The other phone is calling this one.' : 'Calling the other phone.') + (n > 9 ? ` ${n} s` : ''); if (n > 20 && f.tip.hidden) tip(f, false) }, 1000);
+  f.timer = setInterval(async () => { if (flow !== f) return; const w = await f.link.wire(), n = Math.round((Date.now() - t0) / 1000); live.textContent = (w.back ? 'The phones reach each other. Almost there.' : w.heard ? 'The other phone is calling this one.' : 'Calling the other phone.') + (n > 9 ? ` ${n} s` : ''); if (n > 20 && f.tip.hidden) tip(f) }, 1000);
 }
 // the host: shows a code, then reads the other phone's
 export async function addPhone() {
-  if (!room) return; const f = newFlow(); if (!await camera(f, 'To let a phone join, the two phones scan one code each. For that the game needs the camera.') || !await allow(f)) return; step('Let a phone join', [h('p', {}, 'Making a code')]);
+  if (!room) return; const f = newFlow(); if (!await camera(f, 'To let a phone join, the two phones scan one code each. For that the game needs the camera.') || !await ready(f)) return; step('Let a phone join', [h('p', {}, 'Making a code')]);
   let c; try { f.link = mesh.make('first'); c = await f.link.offer() } catch (e) { c = null } if (flow !== f) return;
   if (!c || !f.link.myAddrs.length) return step('No network', [h('p', { className: 'big' }, c ? 'This phone isn’t on a network yet. Join a Wi-Fi, or turn on its hotspot. It needs no internet.' : 'This browser can’t link phones.'), btn('Try again', addPhone, 'gold wide')]);
   const show1 = async () => { f.scan?.stop(); f.scan = null; const q = await code(c); if (flow !== f) return; step('1. Let them scan this', [h('p', {}, room.mode === 'lobby' ? 'On the other phone: open the game, tap Join a game, then scan.' : 'On the other phone: open the game, tap Carry on, then scan.'), q, btn('Next: scan their code', scan2, 'gold wide')]) };
@@ -142,8 +157,8 @@ export async function addPhone() {
 }
 // the others: read the host's code, then show their own
 export async function scanHost() {
-  if (!room) return; const f = newFlow(); if (!await camera(f, 'To link the phones, each scans a code on the other one. For that the game needs the camera.') || !await allow(f)) return;
+  if (!room) return; const f = newFlow(); if (!await camera(f, 'To link the phones, each scans a code on the other one. For that the game needs the camera.') || !await ready(f)) return;
   f.scan = scanner(async t => { const l = mesh.make('second'); let c; try { c = await l.reply(t) } catch (e) { mesh.drop(l); throw e } if (flow !== f) return mesh.drop(l); f.link = l; f.scan.stop(); const q = await code(c); if (flow !== f) return; const live = h('p', { className: 'fine', role: 'status' }, 'This closes by itself when the phones are linked.'), t0 = Date.now(); step('2. Let the host scan this', [h('p', {}, 'On the host’s phone, tap “Next: scan their code”.'), q, live]);
-    f.timer = setInterval(async () => { if (flow !== f) return; const w = await l.wire(); if (w.back || w.heard) live.textContent = 'The phones reach each other. Keep this screen on.'; if (Date.now() - t0 > 45000 && f.tip.hidden) tip(f, false) }, 1000) });
+    f.timer = setInterval(async () => { if (flow !== f) return; const w = await l.wire(); if (w.back || w.heard) live.textContent = 'The phones reach each other. Keep this screen on.'; if (Date.now() - t0 > 45000 && f.tip.hidden) tip(f) }, 1000) });
   step('1. Scan the host’s code', [h('p', {}, 'On the host’s phone it is under “Let a phone join”.'), ...f.scan.box]);
 }
