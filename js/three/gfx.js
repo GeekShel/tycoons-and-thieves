@@ -2,7 +2,13 @@
 import * as T from '../../lib/three.js';import {TEX,AO,MODELS} from './list.js';
 const {GLTFLoader,MeshoptDecoder}=T;
 export {T};
-export const Q={low:{dpr:1.25,shadow:1024,phys:false,board:2048,refine:0,parts:.5},medium:{dpr:1.75,shadow:2048,phys:true,board:4096,refine:0,parts:.8},high:{dpr:2.5,shadow:4096,phys:true,board:4096,refine:14,parts:1}};
+export const Q={low:{dpr:1.25,shadow:1024,phys:false,board:2048,refine:0,parts:.5},medium:{dpr:1.75,shadow:2048,phys:true,board:4096,refine:0,parts:.8},high:{dpr:2.5,shadow:4096,phys:true,board:4096,refine:14,parts:1},
+  // on a TV, whose graphics chip is small. px: how many dots are drawn at most; the TV enlarges the picture. lite: simpler surfaces, no mirrored room
+  tvbest:{dpr:2,px:2.1e6,shadow:2048,phys:false,board:2048,refine:6,parts:.5},tv:{dpr:2,px:.93e6,lite:true,shadow:1024,phys:false,board:2048,refine:0,parts:.35},tvlow:{dpr:2,px:.5e6,lite:true,shadow:0,phys:false,board:2048,refine:0,parts:.25}};
+// surfaces: full ones, or on a small chip the plain kind with the same colours and pictures
+const PLAIN=['name','color','map','alphaMap','aoMap','aoMapIntensity','emissive','emissiveMap','emissiveIntensity','transparent','opacity','side','depthWrite','depthTest','polygonOffset','polygonOffsetFactor','blending','toneMapped'];
+export const lite=()=>!!Q[G.q].lite,plain=p=>{const o={};for(const k of PLAIN)if(p[k]!==undefined)o[k]=p[k];const m=new T.MeshLambertMaterial(o);m.color.multiplyScalar(p.metalness>.5&&!p.map?1.25:1);if(!p.map&&!p.transparent){const c=m.color,d=Math.max(0,.035-(c.r+c.g+c.b)/3);c.r+=d;c.g+=d;c.b+=d}return m};
+export const stdM=p=>lite()?plain(p):new T.MeshStandardMaterial(p),phyM=p=>lite()?plain(p):new T.MeshPhysicalMaterial(p);
 export const G={q:'high',scene:new T.Scene(),cam:new T.PerspectiveCamera(30,1,.3,90),tex:{},mats:{},models:{},upd:new Set(),inset:{b:0,r:0,t:0},manual:false,dirty:true,frames:0};
 const S=G.scene;
 const tl=new T.TextureLoader();
@@ -25,15 +31,15 @@ export function mat(name,o={}){ // o: ao picture, col livery colour, uniq
   const key=[name,o.ao||'',o.col||'',o.uniq||''].join('|');if(G.mats[key])return G.mats[key];const d=D[name]||{c:'#f0f'},ph=Q[G.q].phys&&(d.cc||d.sheen),p={color:o.col&&name==='livery'?o.col:d.c||'#fff',roughness:d.r??.6,metalness:d.m||0,name};
   if(d.t)p.map=rtex(d.t,d.rep);if(d.n){p.normalMap=rtex(d.n,d.rep);p.normalScale=new T.Vector2(d.ns||1,d.ns||1)}if(d.rt){p.roughnessMap=rtex('rough',2.2);p.roughness=d.r*1.6}if(d.e){p.emissive=d.e;p.emissiveIntensity=d.ei}if(d.et)p.emissiveMap=rtex(d.et,d.rep);if(o.ao){p.aoMap=G.tex[o.ao+'_ao'];p.aoMap.channel=1;p.aoMapIntensity=1}if(d.env)p.envMapIntensity=d.env;
   if(ph){if(d.cc){p.clearcoat=d.cc;p.clearcoatRoughness=.12}if(d.sheen){p.sheen=1;p.sheenColor=new T.Color(d.sheen);p.sheenRoughness=.5}}
-  const m=ph?new T.MeshPhysicalMaterial(p):new T.MeshStandardMaterial(p);
+  const m=ph?phyM(p):stdM(p);
   // the baked shade also darkens direct light a little, so corners look deep
   if(o.ao)m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.55);reflectedLight.directSpecular*=mix(1.,ambientOcclusion,.6);')};
   return G.mats[key]=m}
 export function model(name,o={}){const m=(o.clone||(x=>x.clone(true)))(G.models[name]);const ao=AO.includes(name)?name:'';m.traverse(n=>{if(n.isMesh){n.material=mat(n.material.name,{ao:n.geometry.attributes.uv1?ao:'',col:o.col,uniq:o.uniq});n.castShadow=n.receiveShadow=true;if(n.isSkinnedMesh)n.frustumCulled=false}});const g=new T.Group();g.add(m);g.part=k=>m.getObjectByName(k);return g}
 // ---------- the picture ----------
 let still=0,R,sun,pm,fsq,rtA,rtB,size='';
-export function initGfx(canvas,q,onlost){G.q=q;R?.dispose();rtA=rtB=fsq=null;size='';fitR=0;G.canvas=canvas;R=G.R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'default'});R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.32;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.info.autoReset=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onlost?.()})}
-let envS;export function lightEnv(){pm?.dispose();pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(envS,.012,.1,100).texture;S.environmentIntensity=.62}
+export function initGfx(canvas,q,onlost){G.q=q;R?.dispose();rtA=rtB=fsq=null;size='';fitR=0;G.canvas=canvas;R=G.R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'default'});R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.32;R.shadowMap.enabled=true;R.shadowMap.type=lite()?T.PCFShadowMap:T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.info.autoReset=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onlost?.()})}
+let envS;export function lightEnv(){if(lite())return;pm?.dispose();pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(envS,.012,.1,100).texture;S.environmentIntensity=.62}
 export function lightRoom(){
   const es=envS=new T.Scene(),room=G.tex.room;room.wrapS=T.RepeatWrapping;const sg=new T.SphereGeometry(40,48,24);const uv=sg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,1-uv.getX(i)+.25,1-uv.getY(i));
   es.add(new T.Mesh(sg,new T.MeshBasicMaterial({map:room,side:T.BackSide,color:new T.Color(2.6,2.6,2.6),toneMapped:false})));
@@ -41,8 +47,8 @@ export function lightRoom(){
   pan(13,13,[-9,24,5],'#ffd9a6',9);pan(22,3.2,[0,17,-25],'#a9c4ff',4.6);pan(3,16,[27,10,4],'#ffd2a0',3.2);pan(3,16,[-29,8,-6],'#ffc48a',2.2);
   lightEnv();
   const bg=new T.Mesh(sg,new T.MeshBasicMaterial({map:room,side:T.BackSide,depthWrite:false,color:new T.Color(.34,.34,.36)}));bg.scale.setScalar(1.6);bg.renderOrder=-9;S.add(bg);G.bg=bg;
-  sun=G.sun=new T.DirectionalLight('#ffe2b8',3.1);sun.castShadow=true;sun.shadow.mapSize.setScalar(Q[G.q].shadow);sun.shadow.camera.near=1;sun.shadow.camera.far=44;sun.shadow.radius=2.2;S.add(sun,sun.target);G.sunDir=new T.Vector3(-.52,1,.34).normalize();
-  S.add(new T.HemisphereLight('#c9d4ff','#3a2212',.32));G.flash=[0,1].map(()=>{const p=new T.PointLight('#fff',0,7,1.6);S.add(p);return p})}
+  sun=G.sun=new T.DirectionalLight('#ffe2b8',3.1);sun.castShadow=!!Q[G.q].shadow;sun.shadow.mapSize.setScalar(Q[G.q].shadow||1024);sun.shadow.camera.near=1;sun.shadow.camera.far=44;sun.shadow.radius=2.2;S.add(sun,sun.target);G.sunDir=new T.Vector3(-.52,1,.34).normalize();
+  S.add(lite()?new T.HemisphereLight('#e6e4f0','#7a5a40',1.5):new T.HemisphereLight('#c9d4ff','#3a2212',.32));G.flash=[0,1].map(()=>{const p=new T.PointLight('#fff',0,7,1.6);if(!lite())S.add(p);return p})}
 // ---------- camera: x,y,z looked at, r how much is in view, yaw, pitch; flat 0..1 mixes in the view from straight above ----------
 const D2=Math.PI/180;
 export const cam={x:0,y:0,z:0,r:7,yaw:0,pitch:52,flat:0,user:0,lock:false};
@@ -53,10 +59,10 @@ export function placeCam(){const c=G.cam,w=G.w,h=G.h,I=G.inset,vw=Math.max(80,w-
 let fitR=0;
 function placeSun(j){let R0=Math.min(11.5,Math.max(1.6,G.need*1.9*(1+.5*Math.max(G.w,G.h)/Math.min(G.w,G.h)-.5)));R0=1.6*1.3**Math.ceil(Math.log(R0/1.6)/Math.log(1.3));R0=Math.min(R0,12);const s=sun.shadow.camera;if(R0!==fitR){fitR=R0;s.left=s.bottom=-R0;s.right=s.top=R0;s.updateProjectionMatrix();sun.shadow.normalBias=R0*.0016;sun.shadow.bias=-.0002}
   const q=2*R0/sun.shadow.mapSize.x*4,x=R0>=11?0:Math.round(cam.x/q)*q,z=R0>=11?0:Math.round(cam.z/q)*q;sun.target.position.set(x,0,z);sun.position.copy(G.sunDir).multiplyScalar(22);if(j){sun.position.x+=j[0];sun.position.z+=j[1]}sun.position.x+=x;sun.position.z+=z;sun.target.updateMatrixWorld()}
-export function resize(){const w=G.w=G.canvas.clientWidth||G.w||innerWidth,h=G.h=G.canvas.clientHeight||G.h||innerHeight,pr=Math.min(devicePixelRatio||1,Q[G.q].dpr,Math.sqrt(3.2e6/(w*h))),k=[w,h,pr].join();if(k!==size){size=k;R.setPixelRatio(pr);R.setSize(w,h,false);dropRt();G.dirty=true}}
+export function resize(){const w=G.w=G.canvas.clientWidth||G.w||innerWidth,h=G.h=G.canvas.clientHeight||G.h||innerHeight,pr=Math.min(devicePixelRatio||1,Q[G.q].dpr,Math.sqrt((Q[G.q].px||3.2e6)/(w*h))),k=[w,h,pr].join();if(k!==size){size=k;R.setPixelRatio(pr);R.setSize(w,h,false);dropRt();G.dirty=true}}
 G.requality=()=>{size='';resize();still=99};
 const dropRt=()=>{rtA?.dispose();rtB?.dispose();rtA=rtB=null};
-export function draw(){placeCam();placeSun();R.shadowMap.needsUpdate=true;R.setRenderTarget(null);R.info.reset();R.render(S,G.cam);G.frames++;still=0}
+let old=false;export function draw(){placeCam();placeSun();old=lite()&&G.frames%2===1;R.shadowMap.needsUpdate=!old;R.setRenderTarget(null);R.info.reset();R.render(S,G.cam);G.frames++;still=0}
 // When the picture has come to rest, it is drawn a few more times with the light and the camera moved by a hair, and the average is shown: soft shadows and clean edges. Then nothing is drawn at all.
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r};
 function refine(){const N=Q[G.q].refine;if(!N||still>=N||G.noRefine)return false;const w=R.domElement.width,h=R.domElement.height;
@@ -73,9 +79,11 @@ export function step(dt){let busy=false;for(const f of [...G.upd])if(f(dt)!==fal
 function loop(t){raf=0;const g=t-prev;prev=t;if(g>3&&g<100){gaps.push(g);if(gaps.length>=20){gaps.sort((a,b)=>a-b);hz=1000/gaps[5];gaps=[]}}
   if(document.hidden||G.off){return}
   const k=hz<=80?1:Math.ceil(hz/62);if(t-last<(k-.45)*1000/hz){raf=requestAnimationFrame(loop);return}
-  const dt=Math.min(.05,(t-last)/1000);last=t;resize();const busy=step(dt);
-  if(busy||G.dirty){G.dirty=false;rest=0;draw();raf=requestAnimationFrame(loop);return}
+  const real=(t-last)/1000,dt=Math.min(Q[G.q].px?.14:.05,real);last=t;resize();let busy=true;try{busy=step(dt)}catch(e){console.error('scene: '+(e.stack||e));G.onSlip?.()}
+  if(busy)rate(real);if(busy||G.dirty){G.dirty=false;rest=0;draw();raf=requestAnimationFrame(loop);return}
   rest+=dt;if(rest<.22){raf=requestAnimationFrame(loop);return}
-  if(refine())raf=requestAnimationFrame(loop)}
+  if(old){draw();old=false}if(refine())raf=requestAnimationFrame(loop)}
+// how many pictures a second while something moves: over the last stretch, and the slowest second so far
+const sp=G.fps={now:0,low:0,n:0,t:0};function rate(dt){if(dt>2)return;sp.n++;sp.t+=dt;if(sp.t>=1){sp.now=sp.n/sp.t;sp.low=sp.low?Math.min(sp.low,sp.now):sp.now;sp.n=sp.t=0;G.onRate?.(sp.now)}}
 export const stillShot=()=>{while(refine());};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});

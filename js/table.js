@@ -16,16 +16,21 @@ export function start(theme, game, ui, saved, link = null) {
   T = theme; s = game; UI = ui; net = link; inbox = []; feeding = false; askedAt = -1; alive++; const me = alive; log = saved?.log || []; left = saved?.left ?? s.cfg.timer * 1000; busy = false; skip = false; line = saved?.line || ''; tint = ''; okay = null; last = performance.now(); acc = 0; pending = false; queue = Promise.resolve();
   V = view(); board(); clock(); if (net) return arrive(); save(); if (!s.over) loop(me); else UI.over(T, s);
 }
-export const leaveTable = () => { alive++; s = null; net = null; inbox = []; B?.leave?.(); B = null; wake?.(); clearTimeout(mus) };
+export const leaveTable = () => { document.body.classList.remove('ctl'); alive++; s = null; net = null; inbox = []; B?.leave?.(); B = null; wake?.(); clearTimeout(mus) };
+// with a TV this phone is only the controls: no board, no scenes and no sound
+const ctl = () => !!net && !net.isTv && !!net.tv && !net.here;
+class NoBoard { constructor(box) { this.quiet = true; this.mid = h('div', { className: 'ctlbox' }); box.replaceChildren(this.mid) } setPlayers() { } zoom() { } land() { } place() { } mark() { } follow() { } }
+export const newBoard = () => { if (!s || !net) return; if (ctl() && B?.quiet) return tvbox(); if (ctl() !== !!B?.quiet) board() };
+const tvbox = () => $('#tvbox')?.replaceChildren(...net.tvBox());
 // puts the board on the table: in 3D when it is ready, else flat. It can change in the middle of a game, because the board only shows V
 function board() {
-  B?.leave?.(); const box = $('#board'), three = !!D3; document.body.classList.toggle('d3', three); box.replaceChildren(); box.classList.remove('big');
-  if (three) { D3.player.fast = set.fast; D3.cam.flat = set.flat ? 1 : 0; D3.cam.lock = !set.follow; B = new D3.Board3D(T, i => i === -2 ? hurry() : space(i), buttons); inset() } else B = new Board(T, box, space);
+  B?.leave?.(); const box = $('#board'), no = ctl(), three = !!D3 && !no; document.body.classList.toggle('ctl', no); document.body.classList.toggle('d3', three); box.replaceChildren(); box.classList.remove('big');
+  if (three) { D3.player.fast = set.fast; D3.cam.flat = set.flat ? 1 : 0; D3.cam.lock = !set.follow; B = new D3.Board3D(T, i => i === -2 ? hurry() : space(i), buttons); inset() } else B = no ? new NoBoard(box) : new Board(T, box, space);
   B.setPlayers(s.players); if (!three) B.zoom(false); all(); buttons();
 }
 const inset = () => { if (B?.three) B.insets(matchMedia('(orientation:landscape)').matches ? 0 : $('#who').offsetHeight) }; addEventListener('resize', () => requestAnimationFrame(inset));
 function hurry() { skip = true; wake?.(); B?.skip?.() }
-function buttons() { const z = $('#zoom'); if (B?.three) { z.textContent = set.flat ? 'Angle view' : 'Flat view'; z.removeAttribute('aria-pressed') } else { z.textContent = B?.big ? 'Whole board' : 'Zoom in' } $('#fit').hidden = !B?.three || busy || B.whole; $('#skip').hidden = !B?.three || !busy }
+function buttons() { const z = $('#zoom'); z.hidden = !!B?.quiet || !!net?.isTv; if (net?.isTv) { $('#fit').hidden = $('#skip').hidden = true; return } if (B?.three) { z.textContent = set.flat ? 'Angle view' : 'Flat view'; z.removeAttribute('aria-pressed') } else { z.textContent = B?.big ? 'Whole board' : 'Zoom in' } $('#fit').hidden = !B?.three || busy || B.whole; $('#skip').hidden = !B?.three || !busy }
 picture.fast = v => { if (D3) D3.player.fast = v }; picture.follow = v => { if (B?.three) { B.follow(v); buttons() } };
 const view = () => ({ cash: s.players.map(p => p.cash), pos: s.players.map(p => p.pos), jail: s.players.map(p => p.jail), alive: s.players.map(p => p.alive), n: s.players.map(p => p.cards.length), land: s.land.map(l => l && { ...l }), turn: s.turn.p });
 export const snapshot = () => s && !net && !s.over ? { s, log: log.slice(-200), left, line } : null;
@@ -54,17 +59,23 @@ export function move(a, keep) { // a person's move
 async function moveAway(a) {
   const me = alive, slow = setTimeout(() => { if (me === alive && pending && !busy) { line = 'Waiting for the other screens'; tint = ''; say() } }, 900); let e; try { e = await net.move(a) } catch (x) { e = 'That didn’t work. Try again'; console.warn(x) } clearTimeout(slow); if (me !== alive) return; pending = false; if (e) { note(e); askedAt = -1; if (!busy) arrive() } return e;
 }
-const rushing = () => !!net && (inbox.length > 0 || document.hidden);
+const rushing = () => !!net && (inbox.some(m => m.snap || m.ev.length || !net.isTv) || document.hidden);
 // what the host sent: replayed one after another. When this screen falls behind the others, it hurries
 export async function feed(m) {
-  if (!s || !net) return; inbox.push(m); if (feeding) { if (busy) { hurry(); okay?.done?.() } return } feeding = true; const me = alive;
+  if (!s || !net) return; inbox.push(m); if (feeding) { if (busy && !(net.isTv && !m.snap && !m.ev.length)) { hurry(); okay?.done?.() } return } feeding = true; const me = alive;
   try { while (inbox.length && me === alive) { const m = inbox.shift(); try { await show(m, me) } catch (e) { console.warn(e); s = m.view } if (me === alive) net.seen(m.r) } } finally { if (me === alive) feeding = false } if (me === alive) arrive();
 }
 async function show(m, me) {
   const same = s?.n === m.n && !m.first; s = m.view; const w = sheetOpen(); if (w && !same && (w.locked && w.tag !== 'link' || w.tag === 'turn' && !here(s.ask?.who))) shut(true);
   if (m.snap || !m.ev.length) { okay?.done?.(); if (m.log) log = m.log.slice(); if (!same) { askedAt = -1; line = log.at(-1)?.[1] || ''; tint = '' } V = view(); all(); return }
-  busy = true; clearTimeout(mus); skip = rushing(); const back = B.three && w?.redraw && here(s.turn.p) && m.ev.some(e => e.e === 'house' && e.why === 'built') ? sheetOpen()?.veil : null; back?.classList.add('away');
+  if (B.quiet) return watch(m, me); busy = true; clearTimeout(mus); skip = rushing(); const back = B.three && w?.redraw && here(s.turn.p) && m.ev.some(e => e.e === 'house' && e.why === 'built') ? sheetOpen()?.veil : null; back?.classList.add('away');
   for (const e of m.ev) { const w = words(T, s, e); if (w) log.push([s.turn.n, w, e.e === 'turn' ? 1 : 0]) } if (log.length > 400) log = log.slice(-400); panel(); buttons(); await play(m.ev, me); back?.classList.remove('away'); if (me !== alive) return; V = view(); busy = false; skip = false; all(); clearTimeout(mus); if (!s.crime) mus = setTimeout(() => { if (snd.want === 'heist') snd.play('table') }, 3000);
+}
+// the TV shows it. This phone waits for that, so its buttons never tell what is still to be seen, and then only shows the cards that just its own player may read
+async function watch(m, me) {
+  busy = true; skip = false; line = 'Look at the TV'; tint = ''; for (const e of m.ev) { const w = words(T, s, e); if (w) log.push([s.turn.n, w, e.e === 'turn' ? 1 : 0]) } if (log.length > 400) log = log.slice(-400); say(); panel(); await net.done(m.r); if (me !== alive) return;
+  for (const e of m.ev) { upd(e); const who = e.e === 'secret' ? e.who : e.e === 'took' ? e.by : -1; if (who >= 0 && here(who) && e.k && !(s.turn.cpu && s.turn.p === who)) { people_(); await peek(e.k, e.e === 'secret' ? `${P(who).name} drew a secret card` : `${P(who).name} took a secret card from ${P(e.who).name}`, who); if (me !== alive) return } }
+  $('#stage')?.replaceChildren(); V = view(); busy = false; line = log.at(-1)?.[1] || ''; all();
 }
 // nothing left to replay: ask, if it is this phone's turn to answer
 function arrive() {
@@ -102,11 +113,11 @@ function upd(e) {
 }
 // one event on the 3D board
 async function play3(e, nx, quick) {
-  D3.player.x = opt.x; let done = false; const put = () => { if (!done) { done = true; upd(e) } }, hum = i => here(i) && !(s.turn.cpu && s.turn.p === i), person = i => P(i).kind === 'human' && !(s.turn.cpu && s.turn.p === i), was = { ...V, pos: V.pos.slice(), jail: V.jail.slice(), alive: V.alive.slice(), n: V.n.slice() };
+  D3.player.x = opt.x; let done = false; const put = () => { if (!done) { done = true; upd(e) } }, hum = i => here(i) && !(s.turn.cpu && s.turn.p === i), tv = !!net?.isTv, person = i => P(i).kind === 'human' && !(s.turn.cpu && s.turn.p === i), was = { ...V, pos: V.pos.slice(), jail: V.jail.slice(), alive: V.alive.slice(), n: V.n.slice() };
   if (e.e === 'card' || e.e === 'secret') {
-    const mine = hum(e.who), open = e.e === 'card' || mine && !secretMode(); await B.show(e, was, put, nx, { open, ask: mine, skip, brisk: !person(e.who) }); if (mine) await look(e.k, e.e === 'card' ? null : `${P(e.who).name} drew a secret card`, e.who, open); return B?.three && B.putAway(e.e === 'secret' ? e.who : -1);
+    const mine = hum(e.who), open = e.e === 'card' || mine && !secretMode(); await B.show(e, was, put, nx, { open, ask: mine, skip, tv, brisk: !person(e.who) }); if (mine) await look(e.k, e.e === 'card' ? null : `${P(e.who).name} drew a secret card`, e.who, open); return B?.three && B.putAway(e.e === 'secret' ? e.who : -1);
   }
-  if (quick && !(e.e === 'house' && e.why === 'built') || skip) { put(); B.all(V) } else await B.show(e, was, put, nx, { human: e.e === 'turn' && hum(e.who), hold: DUR[e.e] / 1000, brisk: !person(s.turn.p) && !s.crime });
+  if (quick && !(e.e === 'house' && e.why === 'built') || skip) { put(); B.all(V) } else await B.show(e, was, put, nx, { human: e.e === 'turn' && (hum(e.who) || tv && person(e.who)), tv, hold: DUR[e.e] / 1000, brisk: !person(s.turn.p) && !s.crime });
   if (e.e === 'took' && hum(e.by) && B?.three) { const open = !secretMode(); await B.show({ e: 'secret', who: e.by, k: e.k }, V, () => { }, null, { open, ask: true }); await look(e.k, `${P(e.by).name} took a secret card from ${P(e.who).name}`, e.by, open); if (B?.three) await B.putAway(e.by) }
 }
 // the owner of a drawn card reads it; a secret one only while the button is held
@@ -139,7 +150,7 @@ const die = n => h('span', { className: 'die' }, ...Array.from({ length: 9 }, (_
 function dice(d, cls = '') { return h('div', { className: 'dice ' + cls, role: 'img', 'aria-label': `Dice: ${d[0]} and ${d[1]}` }, die(d[0]), die(d[1])) }
 async function roll(e) { const st = $('#stage'); for (let i = 0; i < 5 && !skip; i++) { st.replaceChildren(dice([1 + Math.random() * 6 | 0, 1 + Math.random() * 6 | 0], 'spin')); await wait(90) } st.replaceChildren(dice(e.d, e.d[0] === e.d[1] ? 'same' : '')); await wait(550) }
 const scene = (p, cls = '') => $('#stage').replaceChildren(h('img', { className: 'scene ' + cls, src: pic(p, '#ffe2a6', 200), alt: '' }));
-function stage() { $('#stage')?.replaceChildren(...(s.turn.n === 1 && !s.turn.rolled ? [] : [dice(s.dice)])) }
+function stage() { $('#stage')?.replaceChildren(...(B?.quiet || s.turn.n === 1 && !s.turn.rolled ? [] : [dice(s.dice)])) }
 // a card is drawn: events are shown to all; a secret card stays face down, and its owner may hold to look
 async function drawn(e) {
   const c = R.card(T, e.k), hum = here(e.who) && !(s.turn.cpu && s.turn.p === e.who);
@@ -154,9 +165,10 @@ function peek(k, text, who) {
 function holdBtn(f) { const b = btn('Hold to peek', null, 'soft hold'); let on = false; const set = x => { if (x !== on) { on = x; b.classList.toggle('down', x); f(x) } }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); set(true) }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(n, () => set(false)); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(true) } }); b.addEventListener('keyup', () => set(false)); document.addEventListener('visibilitychange', () => set(false)); return b }
 
 // ---------- drawing ----------
-function all() { people_(); if (B.three) B.all(V); else { V.land.forEach((l, i) => B.land(i, l)); B.place(V) } B.mark(s.over ? -1 : s.ask?.pos ?? V.pos[s.turn.p]); if (!B.three && !$('#stage')) { B.mid.replaceChildren(h('p', { className: 'name' }, T.game), h('div', { id: 'stage', on: hurry }), h('p', { id: 'clock' })); stage() } clock(); say() }
+const L0 = () => s.players.filter(p => here(p.id) && p.alive);
+function all() { people_(); if (B.three) B.all(V); else { V.land.forEach((l, i) => B.land(i, l)); B.place(V) } B.mark(s.over ? -1 : s.ask?.pos ?? V.pos[s.turn.p]); if (B.quiet && !$('#stage')) { B.mid.replaceChildren(h('div', { id: 'tvbox' }), h('p', { id: 'clock' }), h('div', { id: 'stage' }), h('div', { id: 'mine' })); tvbox() } if (B.quiet) $('#mine').replaceChildren(...L0().flatMap(p => [h('h3', {}, L0().length > 1 ? `${possessive(p.name)} property` : 'My property'), R.lands(s, p.id).length ? lands(p.id, false) : h('p', { className: 'fine' }, 'Nothing yet. Land on a free place to buy it.')])); if (!B.three && !$('#stage')) { B.mid.replaceChildren(h('p', { className: 'name' }, T.game), h('div', { id: 'stage', on: hurry }), h('p', { id: 'clock' })); stage() } clock(); say() }
 function people_(e) { // the row of players
-  $('#who').className = 'n' + s.players.length; $('#who').replaceChildren(...s.players.map((p, i) => h('button', { type: 'button', className: 'p' + (V.turn === i ? ' now' : '') + (V.alive[i] ? '' : ' out') + (V.alive[i] && net?.away(i) ? ' gone' : '') + (!e ? '' : e.from === i ? ' minus' : e.to === i ? ' plus' : ''), style: { '--k': COL[p.piece] }, on: () => player(i), 'aria-label': `${p.name}, ${V.cash[i]}` }, img(p), h('span', {}, h('b', {}, p.name), V.alive[i] ? h('small', {}, coin(V.cash[i]), h('span', { className: 'cards', title: 'Secret cards' }, h('img', { src: pic('cards', '#ffe2a6'), alt: 'Secret cards' }), V.n[i]), V.jail[i] ? h('img', { className: 'mini', src: pic('cuffs', '#ff9c8a'), alt: 'In jail' }) : null, net?.away(i) ? h('em', {}, 'Away') : null) : h('small', {}, p.out === 'quit' ? 'Left' : 'Out')))));
+  const L = B?.quiet ? s.players.filter(p => here(p.id)) : s.players, tv = !!net?.isTv; $('#who').className = 'n' + L.length; $('#who').replaceChildren(...L.map(p => [p, p.id]).map(([p, i]) => h('button', { type: 'button', className: 'p' + (V.turn === i ? ' now' : '') + (V.alive[i] ? '' : ' out') + (V.alive[i] && net?.away(i) ? ' gone' : '') + (!e ? '' : e.from === i ? ' minus' : e.to === i ? ' plus' : ''), style: { '--k': COL[p.piece] }, on: () => tv || player(i), 'aria-label': `${p.name}, ${V.cash[i]}` }, img(p), h('span', {}, h('b', {}, p.name), V.alive[i] ? h('small', {}, coin(V.cash[i]), h('span', { className: 'cards', title: 'Secret cards' }, h('img', { src: pic('cards', '#ffe2a6'), alt: 'Secret cards' }), V.n[i]), V.jail[i] ? h('img', { className: 'mini', src: pic('cuffs', '#ff9c8a'), alt: 'In jail' }) : null, net?.away(i) ? h('em', {}, 'Away') : null) : h('small', {}, p.out === 'quit' ? 'Left' : 'Out')))));
 }
 function say() { const e = $('#say'); e.textContent = line; e.className = tint }
 const deedName = i => h('button', { type: 'button', className: 'link', on: () => space(i, sheetOpen()) }, T.spaces[i].name);
@@ -167,21 +179,26 @@ function deed(i) {
   const now = l.o < 0 ? -1 : x.type === 'plot' ? l.h ? l.h + 1 : R.isFull(T, s, l.o, x.city) ? 1 : 0 : s.land.filter((y, k) => y && y.o === l.o && T.spaces[k].type === x.type).length - 1;
   return h('div', { className: 'deed' }, h('p', { className: 'own' }, l.o < 0 ? 'Not owned yet' : h('span', {}, 'Owned by ', h('b', {}, P(l.o).name), l.m ? '. Mortgaged, so no rent' : ''), ct && h('span', {}, `${ct.name}, each house ${ct.house}`)), h('table', {}, ...rows.map(([a, b], k) => h('tr', { className: k === now && !l.m ? 'now' : '' }, h('td', {}, a), h('td', {}, typeof b === 'number' ? coin(b) : b)))));
 }
-function space(i, back) { const x = T.spaces[i], ct = T.cities[x.city]; const r = back?.redraw, bx = sheet(x.name, [x.price && h('p', { className: 'price' }, 'Price ', coin(x.price)), deed(i)], { hold: back?.hold, locked: back?.locked, back: r ? () => r() : null }); if (ct) bx.style.setProperty('--city', ct.hex), bx.classList.add('city') }
+function space(i, back) { if (net?.isTv) return; const x = T.spaces[i], ct = T.cities[x.city]; const r = back?.redraw, bx = sheet(x.name, [x.price && h('p', { className: 'price' }, 'Price ', coin(x.price)), deed(i)], { hold: back?.hold, locked: back?.locked, back: r ? () => r() : null }); if (ct) bx.style.setProperty('--city', ct.hex), bx.classList.add('city') }
 function player(i, look) {
   const p = P(i), L = R.lands(s, i); sheet(p.name, [h('div', { className: 'prow' }, img(p), h('p', {}, p.alive ? [coin(p.cash), ' in cash, worth ', num(R.worth(T, s, i)), ' in all'] : 'Out of the game', h('br'), h('small', {}, p.kind === 'human' ? net ? here(i) ? 'On this phone' : net.away(i) ? 'Their phone is out of reach' : 'On their own phone' : 'Person' : p.left ? 'The computer plays on for them' : p.kind === 'easy' ? 'Easy computer player' : 'Computer player'))),
     p.alive && h('ul', { className: 'facts' }, h('li', {}, `Secret cards: ${p.cards.length}`), p.law > 0 && h('li', {}, `Good lawyer cards: ${p.law}`), p.jail > 0 && h('li', {}, 'In jail'), !p.lap && h('li', {}, 'Safe from crimes until they pass Start'), p.scam && h('li', {}, `${P(p.scam.by).name} takes their next rent`), p.wait.length > 0 && h('li', {}, `Stolen houses waiting for a full city: ${p.wait.map(c => T.cities[c].name).join(', ')}`)), lands(i, false)], look ? { redraw: () => player(i, true), tag: 'look' } : {});
 }
 
 // ---------- the panel: what the person can do now ----------
+// the TV has no buttons: whose turn it is, the time, and what everybody waits for
+function tvPanel(o, a) {
+  const c = net.choice(), t = P(s.turn.p), w = a?.who, me = w >= 0 ? P(w) : null, x = s.paused ? `Paused until ${t.name} is ready` : c ? `${P(c.by).name} decides what happens now` : busy || !a || s.over ? '' : w < 0 ? 'Waiting for the host to choose' : brain() ? `${me.name} is thinking` : net.away(w) ? `Waiting for ${me.name}, whose phone is out of reach` : { turn: w === s.turn.p ? 'Play on your phone' : '', buy: `${me.name}, buy it?`, bid: `${me.name} may bid`, debt: `${me.name} has to pay`, trade: `${me.name}, do you agree?`, guard: `${me.name}, answer on your phone`, cover: `${me.name}, answer on your phone`, solo: `${me.name} chooses how to go on` }[a.t] || '';
+  const turn = V?.turn ?? s.turn.p, q = P(turn); o.replaceChildren(h('div', { className: 'ask tvask' }, h('div', { className: 'whose' }, img(q), h('b', {}, possessive(q.name) + ' turn'), h('span', { id: 'timer', hidden: true })), h('p', { className: 'tvwait' }, x), h('p', { id: 'clock' }), h('p', { className: 'speed' }, net.version()))); clock();
+}
 // while others play, people on their own phone can still look at their cards and land
-function idle(text) { const m = net ? people() : []; return h('div', { className: 'ask idle' }, h('p', {}, text), m.length > 0 && h('div', { className: 'two' }, ...m.flatMap(p => [btn(m.length > 1 ? `${p.name}: cards (${p.cards.length})` : `My cards (${p.cards.length})`, () => cardSheet(p.id)), btn(m.length > 1 ? `${p.name}: property` : 'My property', () => player(p.id, true))]))) }
+function idle(text, ...more) { const m = net ? people() : []; return h('div', { className: 'ask idle' }, text && h('p', {}, text), m.length > 0 && h('div', { className: 'two' }, ...m.flatMap(p => [btn(m.length > 1 ? `${p.name}: cards (${p.cards.length})` : `My cards (${p.cards.length})`, () => cardSheet(p.id)), btn(m.length > 1 ? `${p.name}: property` : 'My property', () => player(p.id, true))])), ...more) }
 function panel() {
-  const o = $('#do'), a = s?.ask; if (!s) return; if (okay) return o.replaceChildren(okay); const me = a && a.who >= 0 ? P(a.who) : null; clock();
+  const o = $('#do'), a = s?.ask; if (!s) return; if (net?.isTv) return tvPanel(o, a); if (okay) return o.replaceChildren(okay); const me = a && a.who >= 0 ? P(a.who) : null; clock();
   if (net) { const x = net.notice(); if (x) return o.replaceChildren(x) }
   if (s.paused && net && !here(s.turn.p) && !net.host) return o.replaceChildren(idle(`Paused until ${P(s.turn.p).name} is ready.`));
   if (s.paused) return o.replaceChildren(h('div', { className: 'ask' }, h('p', {}, `Paused until ${P(s.turn.p).name} is ready.`), btn('Carry on', () => move({ t: 'resume' }), 'gold wide')));
-  if (busy || !a || s.over) return o.replaceChildren(s.over ? h('div', { className: 'ask idle' }) : idle(B?.three ? 'Tap the board to skip ahead.' : 'Tap the middle of the board to skip ahead.'));
+  if (busy || !a || s.over) return o.replaceChildren(s.over ? h('div', { className: 'ask idle' }) : B?.quiet ? idle('', net.tv === 'on' && btn('Skip ahead on the TV', net.skipTv, 'soft wide')) : idle(B?.three ? 'Tap the board to skip ahead.' : 'Tap the middle of the board to skip ahead.'));
   if (net) { const c = net.choice(), w = a.who; if (c) return o.replaceChildren(idle(`${c.why === 'away' ? `${possessive(P(c.who).name)} phone is out of reach.` : `Time’s up for ${P(c.who).name}.`} ${here(c.by) ? 'You decide' : P(c.by).name + ' decides'} what happens now.`)); if (!here(w) && !(w < 0 && net.host) || s.turn.cpu && w === s.turn.p) return o.replaceChildren(idle(w < 0 ? 'Waiting for the host to choose.' : brain() ? `${me.name} is thinking.` : net.away(w) ? `Waiting for ${me.name}, whose phone is out of reach.` : a.t === 'turn' ? `${possessive(me.name)} turn.` : `Waiting for ${me.name}.`)) }
   if (brain()) return o.replaceChildren(idle(`${me.name} is thinking.`));
   const who = me && h('p', { className: 'whose' }, img(me), h('b', {}, a.t === 'turn' && a.who === s.turn.p ? possessive(me.name) + ' turn' : me.name)), k = [], w = a.who;
@@ -267,7 +284,7 @@ function choose(c) {
 
 // ---------- menu ----------
 export function menu() {
-  if (!s) return; const H = people();
+  if (net?.isTv) return UI.tvMenu(); if (!s) return; const H = people();
   sheet('Menu', [h('p', { className: 'fine' }, net ? 'The game goes on while this is open.' : 'The game clock stops while this is open.'), h('div', { className: 'menu' }, net && btn('Players and phones', () => UI.phones(menu)), btn('How to play', () => UI.help(menu)), btn('What happened', history), btn('Settings', () => settings({ hold: true, back: menu })), document.fullscreenEnabled && btn(document.fullscreenElement ? 'Leave full screen' : 'Full screen', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); shut() }), ...H.map(p => btn(H.length > 1 ? `${p.name} quits` : 'Quit the game', () => quit(p))), net ? btn('Leave for now', () => UI.leave()) : btn('Back to the title', () => { save(); shut(); UI.title() })), !net && !canSave && h('p', { className: 'warn' }, 'This browser won’t save the game. It is lost if you close the page.')], { hold: true });
 }
 function quit(p) { const cpu = s.cfg.quit === 'cpu'; sheet(`${p.name} quits?`, [h('p', {}, cpu ? 'The computer plays on with their cash and property.' : 'Their property and cards go back to the bank, and their houses are removed.'), btn('Yes, quit', () => { shut(); net ? UI.quit(p) : move({ t: 'quit', who: p.id }) }, 'red wide'), btn('No, keep playing', menu, 'wide')], { hold: true }) }

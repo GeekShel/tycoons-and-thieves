@@ -1,43 +1,48 @@
 // This phone's end of a linked game: the links (mesh.js), the shared game (room.js), the screens for joining, and what the table asks for.
-import { h, $, btn, sheet, shut, sheetOpen, store, pick } from '../kit.js'; import * as Table from '../table.js'; import { COL } from '../board.js'; import { Room, MAX } from './room.js'; import { Mesh } from './mesh.js'; import { code, scanner, askCamera, cameraState } from './qr.js'; import { nearby, apple, safari, mayAsk, surely, ask, answer } from './near.js'; import { possessive } from '../words.js';
-let T, boards, UI, front, show, wait3, room = null, mesh = null, timer = 0, awake = null, at = '', flow = null, table = false, held = [], showing = false;
+import { h, $, btn, sheet, shut, sheetOpen, store, pick } from '../kit.js'; import * as Table from '../table.js'; import { COL } from '../board.js'; import { Room, MAX } from './room.js'; import { Mesh } from './mesh.js'; import { code, scanner, askCamera, cameraState } from './qr.js'; import { nearby, apple, safari, mayAsk, surely, ask, answer } from './near.js'; import { possessive } from '../words.js'; import * as Tv from './tv.js'; import { answer as knockTv, isTvCode } from './tvlink.js'; import { snd } from '../sound.js';
+let T, boards, UI, front, show, wait3, room = null, mesh = null, timer = 0, awake = null, at = '', flow = null, table = false, held = [], showing = false, here = false, goneAt = 0; // here: this phone shows its own board, although there is a TV
+export const isTv = Tv.isTv;
 const id = () => { let p = store.get('phone'); if (typeof p !== 'string') { p = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => v.toString(16).padStart(2, '0')).join(''); store.set('phone', p) } return p };
 const face = (piece, cls = '') => h('img', { className: 'face ' + cls, src: `img/${piece}.webp`, alt: '' });
 export const init = o => ({ T, boards, UI, front, show, wait3 } = o);
 export const saved = () => { const x = store.get('link'); return x?.v === 1 && boards?.[x.theme] && x.book && x.keep?.length && !x.keep.at(-1).view.over ? x : null };
 export const on = () => !!room;
+export const busy = () => !!room && !['join', 'none'].includes(room.mode);
 export const inside = () => ({ room });
 
 // ---------- starting and stopping ----------
 function begin() {
-  end(); room = new Room({ T, boards, me: id(), net: { linked: p => !!mesh?.linked(p), send: (p, m) => !!mesh?.send(p, m) }, now: () => Date.now(), store: { save: x => x ? store.set('link', x) : store.del('link') }, ui: { change, packet, late, ask: askSeat, told } });
-  mesh = new Mesh(room.me, { up: p => room?.up(p), down: p => room?.gonePhone(p), message: (p, m) => room?.got(p, m), near }); timer = setInterval(beat, 250); keepAwake(); history.pushState?.({ tat: 1 }, ''); // so that "back" opens the menu
+  end(); room = new Room({ T, boards, me: id(), tv: Tv.isTv, net: { linked: p => !!mesh?.linked(p), send: (p, m) => !!mesh?.send(p, m) }, now: () => Date.now(), store: { save: x => x ? store.set('link', x) : store.del('link') }, ui: { skip: () => Table.skipNow(), change, packet, late, ask: askSeat, told } });
+  mesh = new Mesh(room.me, { up: p => room?.up(p), down: p => room?.gonePhone(p), message: (p, m) => room?.got(p, m), near }); timer = setInterval(beat, 250); keepAwake(); here = false; if (!Tv.isTv) history.pushState?.({ tat: 1 }, ''); // so that "back" opens the menu
 }
-function end() { clearInterval(timer); closeFlow(); const m = mesh; if (m) setTimeout(() => m.stop(), 600); room = null; mesh = null; table = false; held = []; showing = false; at = ''; try { awake?.release() } catch {} awake = null }
-function beat() { if (!room) return; try { room.tick() } catch (e) { console.warn(e) } if (!room) return; mesh.want(room.others); const k = table && link.stuck() ? room.host ? room.stopped : isLong() + '' : ''; if (k !== lastKey) { lastKey = k; Table.refresh() } }
+function end() { clearInterval(timer); closeFlow(); const m = mesh; if (m) setTimeout(() => m.stop(), 600); room = null; mesh = null; table = false; here = false; goneAt = 0; snd.quiet(false); held = []; showing = false; at = ''; try { awake?.release() } catch {} awake = null }
+function beat() { if (!room) return; try { room.tick() } catch (e) { console.warn(e) } if (!room) return; mesh.want(room.crowd); if (Tv.isTv) { if (table) Tv.draw() } else if (table) tvWatch(); const k = table && link.stuck() ? room.host ? room.stopped : isLong() + '' : ''; if (k !== lastKey) { lastKey = k; Table.refresh() } }
 let lastKey = ''; const isLong = () => Date.now() - (room.down[room.book.host] || Date.now()) > 9000; // the first seconds of a break need no buttons: most links come back by themselves
 async function keepAwake() { try { if (!document.hidden) awake = await navigator.wakeLock.request('screen') } catch {} }
 document.addEventListener('visibilitychange', () => { if (!room) return; room.hide(document.hidden); if (!document.hidden) { keepAwake(); beat(); Table.refresh() } });
-addEventListener('popstate', () => { if (!room) return; history.pushState?.({ tat: 1 }, ''); if (sheetOpen()) { if (!sheetOpen().locked) shut() } else if (table) Table.menu(); else back() });
-const told = t => { if (!room) return; if (room.mode === 'none') { end(); shut(true); UI.title() } sheet('A message', [h('p', { className: 'big' }, t), btn('OK', () => shut(), 'gold wide')], { tag: 'link' }) };
-function change() { if (!room) return; if (room.mode === 'none') return; if (room.gather) return gather(); if (room.mode === 'lobby') { table = false; return lobby() } if (room.mode === 'join') return; if (table) Table.refresh(); else if (['play', 'over'].includes(room.mode) && !showing && !held.length) finding() }
+addEventListener('popstate', () => { if (!room || Tv.isTv) return; history.pushState?.({ tat: 1 }, ''); if (sheetOpen()) { if (!sheetOpen().locked) shut() } else if (table) Table.menu(); else back() });
+const told = t => { if (!room) return; if (Tv.isTv) { if (room.mode === 'none') tv(); return } if (room.mode === 'none') { end(); shut(true); UI.title() } sheet('A message', [h('p', { className: 'big' }, t), btn('OK', () => shut(), 'gold wide')], { tag: 'link' }) };
+function change() { if (!room) return; if (room.mode === 'none') return; if (Tv.isTv) { if (room.mode === 'lobby') { table = false; Table.leaveTable() } if (table) Table.refresh(); return Tv.draw() } if (room.gather) return gather(); if (room.mode === 'lobby') { table = false; return lobby() } if (room.mode === 'join') return; if (table) Table.refresh(); else if (['play', 'over'].includes(room.mode) && !showing && !held.length) finding() }
 
 // ---------- the table ----------
 const link = {
   get seats() { return room?.seats || [] }, get host() { return !!room?.host }, move: a => room ? room.move(a) : Promise.resolve('The game has ended'), seen: r => room?.seen(r), clock: () => room ? room.clock() : { left: 0, acc: 0, timed: false }, choice: () => room?.st?.choice || null,
   away: i => { const p = room?.phoneOf(i); return !!p && p.pid !== room.me && !p.left && (room.host ? room.away(p.pid) : p.pid === room.book.host ? !mesh.linked(p.pid) : !!room.st?.away?.includes(i)) },
+  isTv: Tv.isTv, get tv() { return room?.screen() || null }, get here() { return here }, skipTv: () => room?.say(room.book.tv, { k: 'skip' }), tvAway: () => goneAt && Date.now() - goneAt > 6000, tvBox, version: () => Tv.speed(),
+  // waits until the TV has shown packet r, or the TV is gone
+  async done(r) { const me = room, t0 = Date.now(); while (room === me && !here && me.screen() === 'on' && !me.tvDone(r) && Date.now() - t0 < 42000) await new Promise(f => setTimeout(f, 60)) },
   stuck: () => !!room && (room.host ? !!room.stopped && room.stopped !== 'check' : room.mode === 'play' && !mesh.linked(room.book.host)), notice,
 };
 async function packet(m) {
-  if (table) return void Table.feed(m); held.push(m); if (showing) return; showing = true; const me = room; await wait3(); if (me !== room || !held.length) { showing = false; return }
-  shut(true); const first = held.shift(); table = true; showing = false; Table.start(room.T, first.view, UI, { log: first.log || room.log }, link); room.seen(first.r); for (const x of held.splice(0)) Table.feed(x); if (first.first && first.view.cfg.timer) rules(first.view);
+  if (table) return void Table.feed(m); held.push(m); if (showing) return; showing = true; const me = room; if (Tv.isTv || !room.screen()) await wait3(); if (me !== room || !held.length) { showing = false; return }
+  shut(true); const first = held.shift(); table = true; showing = false; if (!Tv.isTv) { show('game'); hush() } Table.start(room.T, first.view, UI, { log: first.log || room.log }, link); room.seen(first.r); for (const x of held.splice(0)) Table.feed(x); if (first.first && first.view.cfg.timer && !Tv.isTv) rules(first.view);
 }
 const rules = s => sheet('The turn timer', [h('p', { className: 'big' }, `Each turn has ${s.cfg.timer} seconds.`), h('p', {}, timerText(room.host ? 'you, the host, decide' : `${hostName()} decides`)), btn('OK', () => shut(), 'gold wide')], { tag: 'link' });
 const timerText = who => `If it runs out, ${who}: skip the turn, pause, or let the computer play that one turn. Everyone sees the choice. When it is the host’s own turn, the next person decides.`;
 const hostName = () => room.book ? room.names(room.book.host) : 'The host';
 // shown in place of the buttons when the game can't go on
 function notice() {
-  if (!room) return null; const box = (...k) => h('div', { className: 'ask' }, ...k);
+  if (!room || Tv.isTv) return null; const box = (...k) => h('div', { className: 'ask' }, ...k);
   if (room.host) {
     if (room.stopped === 'alone') return box(h('p', {}, 'The other phones are out of reach, so the game waits. They may be playing on with a new host.'), h('div', { className: 'two' }, btn('Show my code', addPhone, 'gold'), btn('Scan their code', () => sure('Look for the others?', 'If another phone runs the game now, this phone joins it again.', 'Scan their code', () => { room.stepDown(room.book.host, room.book.term); scanHost() }))), btn('Play on without them', () => sure('Play on without them?', 'Do this only if they have stopped. If they play on as well, the game with the newest host wins when the phones meet, and the other one’s moves are lost.', 'Play on', () => room.playAlone()), 'soft wide'));
     if (room.stopped === 'newer') return box(h('p', {}, 'Another phone has a newer save of this game. It opens as soon as more of its players are here.'), h('div', { className: 'two' }, btn('Show my code', addPhone, 'gold'), btn('Go on now', () => sure('Go on now?', 'This takes the newest save that the phones here can open. Later moves are lost.', 'Go on', () => room.claim(true))))); return null;
@@ -50,7 +55,20 @@ function notice() {
 const sure = (title, text, yes, f) => sheet(title, [h('p', { className: 'big' }, text), btn(yes, () => { shut(); f() }, 'gold wide'), btn('No, go back', () => shut(), 'wide')], { tag: 'link' });
 export function phones(back) {
   const s = room.s || room.view, B = room.book; sheet('Players and phones', [h('div', { className: 'lands' }, ...B.phones.filter(p => !p.left).map(p => h('div', { className: 'lot', style: { '--city': COL[s.players[p.seats[0]]?.piece] || '#d8c9a8' } }, h('div', {}, h('b', {}, room.names(p.pid)), h('small', {}, (p.pid === room.me ? 'This phone' : mesh.linked(p.pid) ? 'Linked' : 'Out of reach') + (p.pid === B.host ? ', hosts the game' : '')))))),
+    room.book.tv && h('div', { className: 'lot', style: { '--city': '#f0bf5c' } }, h('div', {}, h('b', {}, 'The TV'), h('small', {}, room.screen() === 'on' ? 'Shows the board' : 'Out of reach')), room.host && btn('Stop using it', () => { room.dropTv(); shut(); }, 'small')), room.host && room.screen() !== 'on' && btn(room.book.tv ? 'Scan the TV' : 'Show the board on a TV', scanTv, 'wide'), room.book.tv && !room.host && room.screen() !== 'on' && h('p', { className: 'fine' }, `Only ${possessive(hostName())} phone, which hosts, can scan the TV.`),
     h('p', { className: 'fine' }, 'Every phone keeps a copy of the save. If the host’s phone goes, another one takes over.'), room.host ? btn('Show a code to join or come back', addPhone, 'gold wide') : !mesh.linked(B.host) && btn('Scan the host’s code', scanHost, 'gold wide')], { back, tag: 'link' });
+}
+
+// ---------- a TV shows the board ----------
+// the TV's page: it waits for a phone to scan it
+export function tv() { begin(); room.join([{ name: 'TV' }]); shut(true); Tv.start({ restart: tv, room: () => room, mesh: () => mesh, front, show }) }
+const hush = () => snd.quiet(!!room?.screen() && !here && room.screen() === 'on'); // the sound is on the TV
+function tvWatch() { const x = room.screen(); if (x === 'away') goneAt ||= Date.now(); else { if (goneAt && x === 'on') here = false; goneAt = 0 } hush(); const k = x + here + !!link.tvAway(); if (k !== tvKey) { tvKey = k; Table.newBoard() } }
+let tvKey = '';
+// on a phone, in the place of the board
+function tvBox() {
+  if (room.screen() === 'on') return [h('p', { className: 'tvline' }, 'The board is on the TV')]; if (!link.tvAway()) return [h('p', { className: 'tvline' }, 'Looking for the TV')];
+  return [h('p', { className: 'tvline' }, 'The TV is out of reach. You can play on.'), h('div', { className: 'two' }, room.host ? btn('Scan the TV', scanTv, 'small') : '', btn('Show the board here', () => { here = true; tvWatch() }, 'small'))];
 }
 
 // ---------- leaving ----------
@@ -72,6 +90,7 @@ function lobby() {
   const list = L.seats.map((s, i) => { const mine = s.pid === room.me, gone = s.pid && !mine && !mesh.linked(s.pid) && (H || s.pid === room.book.host); return h('div', { className: 'seat slim' + (gone ? ' gone' : ''), style: { '--k': COL[s.piece] } }, mine ? h('button', { type: 'button', className: 'piece', 'aria-label': 'Change your piece', on: () => change1(s, i) }, face(s.piece)) : face(s.piece), h('div', {}, h('b', {}, s.name), h('small', {}, !s.pid ? (s.kind === 'easy' ? 'Easy computer' : 'Computer') : mine ? 'This phone. Tap the picture to change it' : gone ? 'Out of reach' : s.pid === room.book.host ? 'Hosts the game' : 'On their own phone')), H && !(mine && L.seats.filter(x => x.pid === room.me).length < 2) ? h('button', { type: 'button', className: 'x', 'aria-label': `Remove ${s.name}`, on: () => room.drop(i) }, '×') : '') });
   const li = [minutes(c), c.quit === 'cpu' ? 'If someone quits, the computer plays on for them' : 'If someone quits, everything goes back to the bank', c.auctions ? 'Property that isn’t bought goes to auction' : 'No auctions', c.double && `Double on Start: stopping right on it pays ${T.bonus * 2}`, c.quick && 'Quick start: 2 free properties each', c.timer ? `Turn timer: ${c.timer} seconds. ${timerText('the host decides')}` : 'No turn timer'].filter(Boolean);
   front.replaceChildren(h('div', { className: 'setup lobby' }, h('header', {}, h('h1', {}, H ? 'Who plays?' : 'You’re in'), btn('Leave', back, 'soft')), h('section', {}, h('h2', {}, `Players (${L.seats.length} of ${MAX})`), ...list, H && L.seats.length < MAX && btn('Let a phone join', addPhone, L.seats.length < 2 ? 'gold wide' : 'wide'), H && L.seats.length < MAX && btn('Add a computer', () => room.addComputer(UI.bots.find(n => !L.seats.some(s => s.name === n))), 'soft wide')),
+    h('section', {}, h('h2', {}, 'The board'), !room.book.tv ? h('p', {}, H ? 'Every phone shows it. Or put it on a TV, and the phones are the controls.' : 'Every phone shows the board.') : h('p', { className: 'big' }, room.screen() === 'on' ? 'The board is on the TV.' : 'The TV is out of reach. Keep its page open' + (H ? ', or scan it again.' : '.')), H && room.screen() !== 'on' && btn(room.book.tv ? 'Scan the TV again' : 'Show the board on a TV', scanTv, 'wide'), H && room.book.tv && btn('Without the TV', () => room.dropTv(), 'soft wide')),
     h('section', {}, h('h2', {}, 'Rules for this game'), h('ul', { className: 'rules' }, ...li.map(t => h('li', {}, t)))), h('section', { className: 'go' }, H ? [why && h('p', { className: 'fine' }, why), btn('Start the game', () => { const e = room.ready(); if (e) return told(e); room.start() }, 'gold wide', { disabled: !!why })] : h('p', { className: 'big' }, mesh.linked(room.book.host) ? `Waiting for ${room.phone(room.book.host).name} to start.` : `${possessive(room.phone(room.book.host).name)} phone is out of reach. Keep it on, or scan its code again.`), !H && !mesh.linked(room.book.host) && btn('Scan the host’s code', scanHost, 'gold wide'))));
 }
 function change1(s, i) { const L = room.lobby.seats, used = L.filter((x, j) => j !== i).map(x => x.piece); sheet('Choose a piece', h('div', { className: 'pieces' }, ...T.pieces.map(p => h('button', { type: 'button', 'aria-pressed': String(p.id === s.piece), disabled: used.includes(p.id), on() { shut(); const mine = L.filter(x => x.pid === room.me); room.setMine(mine.map(x => ({ name: x.name, piece: x === s ? p.id : x.piece }))) } }, face(p.id), p.name, h('small', {}, used.includes(p.id) ? 'Taken' : '')))), { tag: 'link' }) }
@@ -114,7 +133,7 @@ function step(title, kids) { const f = flow; sheet(title, [...kids, f.tip, btn('
 function newFlow() { closeFlow(); const f = flow = { tip: h('div', { className: 'tip', hidden: true }) }; mayAsk().then(v => f.may = v); return f }
 // Android 17 keeps a browser away from other phones until it is allowed
 const inSettings = 'Settings, Apps, Chrome, Permissions, Nearby devices: Allow. If Tycoons & Thieves has its own entry in Apps, allow it there too. Then close the game fully and open it again.';
-function tip(f) { f.tip.hidden = false; f.tip.replaceChildren(...[h('p', {}, h('b', {}, 'Not linked yet, still trying. Check on both phones:')), h('ul', {}, apple ? !safari && h('li', {}, 'On an iPhone or iPad, use Safari. Another browser may have to be allowed under Settings, Privacy & Security, Local Network.') : f.may && h('li', {}, inSettings), h('li', {}, 'Both are on the same Wi-Fi, or on the hotspot of one of them.'), h('li', {}, 'Both screens are on.'), h('li', {}, 'Mobile data off can help. Some Wi-Fi keeps phones apart: then use a hotspot.'))]) }
+function tip(f, tv) { f.tip.hidden = false; f.tip.replaceChildren(...[h('p', {}, h('b', {}, tv ? 'Not linked yet, still trying. Check these:' : 'Not linked yet, still trying. Check on both phones:')), h('ul', {}, apple ? !safari && h('li', {}, 'On an iPhone or iPad, use Safari. Another browser may have to be allowed under Settings, Privacy & Security, Local Network.') : f.may && h('li', {}, inSettings), h('li', {}, 'Both are on the same Wi-Fi, or on the hotspot of one of them.'), h('li', {}, 'Both screens are on.'), tv ? h('li', {}, 'Then cancel, and scan the TV once more.') : h('li', {}, 'Mobile data off can help. Some Wi-Fi keeps phones apart: then use a hotspot.'))]) }
 // ...so before the codes the game looks at the network, and only stops where something is clearly in the way. "Go on" is always there
 const skip = { net: false, allow: false };
 async function ready(f) {
@@ -154,6 +173,16 @@ export async function addPhone() {
   if (!c || !f.link.myAddrs.length) return step('No network', [h('p', { className: 'big' }, c ? 'This phone isn’t on a network yet. Join a Wi-Fi, or turn on its hotspot. It needs no internet.' : 'This browser can’t link phones.'), btn('Try again', addPhone, 'gold wide')]);
   const show1 = async () => { f.scan?.stop(); f.scan = null; const q = await code(c); if (flow !== f) return; step('1. Let them scan this', [h('p', {}, room.mode === 'lobby' ? 'On the other phone: open the game, tap Join a game, then scan.' : 'On the other phone: open the game, tap Carry on, then scan.'), q, btn('Next: scan their code', scan2, 'gold wide')]) };
   const scan2 = () => { f.scan = scanner(async t => { await f.link.accept(t); f.scan?.stop(); linking(f) }); step('2. Scan the code on their phone', [...f.scan.box, btn('Show my code again', show1, 'wide')]) }; show1();
+}
+// the TV: the phone that hosts scans its code, and nothing else is needed
+export async function scanTv() {
+  if (!room?.host) return; const f = newFlow(); if (!await camera(f, 'To link the TV, this phone scans the code on it. For that the game needs the camera.') || !await ready(f)) return; let busy = false;
+  f.scan = scanner(async t => {
+    if (busy) return; if (!isTvCode(t)) throw Error(/^TAT1/.test(t) ? 'wrong code' : 'not a link code'); busy = true; f.scan.stop(); const live = h('p', { className: 'fine', role: 'status' }, 'This takes a few seconds.'), t0 = Date.now(), l = mesh.make('second'); step('Linking the TV', [h('p', { className: 'big' }, 'Keep this screen on.'), live]); let k = null;
+    try { f.link = l; k = await knockTv(t, l) } catch (e) { console.warn(e); if (flow !== f) return; f.link = null; mesh.drop(l); return step('No link with the TV', [h('p', { className: 'big' }, e.message === 'TV not found' ? 'The TV isn’t on this phone’s network. Put both on the same Wi-Fi.' : 'That didn’t work. Scan the newest code on the TV.'), btn('Try again', scanTv, 'gold wide')]) }
+    if (flow !== f) return; f.timer = setInterval(async () => { if (flow !== f) return; const g = await k.got().catch(() => ({ ok: 0 })), n = Math.round((Date.now() - t0) / 1000); if (flow !== f) return; live.textContent = (g.ok ? 'The TV hears this phone. Almost there.' : 'Calling the TV.') + (n > 6 ? ` ${n} s` : ''); if (n > 12 && f.tip.hidden) tip(f, true) }, 700);
+  });
+  step('Scan the TV', [h('p', {}, 'On the TV’s Internet app, open ', h('b', {}, location.host + location.pathname.replace(/index\.html$/, '')), '. It shows a code.'), ...f.scan.box]);
 }
 // the others: read the host's code, then show their own
 export async function scanHost() {

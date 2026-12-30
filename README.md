@@ -11,11 +11,14 @@ Open the page in Chrome on a phone and wait until the title says "Opens without 
 - **On several phones:** put them all on the same Wi-Fi, or on one phone's hotspot. It needs no internet. One phone taps New game, On several phones. The others tap Join a game. Each pair of phones scans one code each.
 - **On Android 17 or newer** a browser needs the Nearby devices permission to reach other phones. If the phone looks blocked, the game shows an **Allow** button that makes Chrome ask for it. If no question comes up: Settings, Apps, Chrome, Permissions, Nearby devices, Allow. Then close the game fully and open it again.
 - **On an iPhone or iPad** use Safari.
+- **With the board on a TV:** open this page once in the TV's own browser, with internet, and keep it as a bookmark. It saves itself there. With several phones, the host taps "Show the board on a TV" and scans the code on the TV. The TV then shows the board, the dice, the crime scenes, everybody's cash and plays the sound, and each phone shows its own player's money, property, secret cards and buttons. `?tv` after the address makes any browser the board, and `?phone` makes a TV's browser play like a phone.
 
 ## How several phones play together
 The phones talk to each other directly (WebRTC), with no server. One phone hosts and runs the rules. After every move it sends each phone what that player may see, and a copy of the save. If the host's phone goes away, another one takes over.
 
 Secret cards stay secret: a phone only gets its own player's cards. In the save, the hidden part is split so that one phone alone can't read it, and two together can. With only two phones in the game the second one must be able to go on alone, so there the hidden part is only scrambled. The host's phone always knows everything.
+
+A TV has no seat, no copy of the save and no secret cards, and never hosts. It has no camera, so it shows one code, and the phone answers by "knocking" on the TV over the home network in a pattern that carries its reply (`js/net/knock.js`, `js/net/tvlink.js`). After that it is an ordinary direct link. The phones wait until the TV has shown a move. If the TV goes away, the game goes on. Its screens are in `js/net/tv.js`. The TV measures how fast it can draw and picks its picture: light, lighter, or the flat board.
 
 ## How it is made
 Plain JavaScript modules and three.js. There is no build step: any web server that serves this folder over https runs the game.

@@ -1,5 +1,5 @@
 // Smoke, fire, sparks, banknotes, coins, footprints, glowing spaces and the thief's gloves.
-import {T,G,Q,mat,model,wake} from './gfx.js';
+import {stdM,phyM,T,G,Q,mat,model,wake} from './gfx.js';
 import {at,W,DD,C} from './board.js';import {icon,F1,F2} from '../pics.js';
 import {clamp,lerp} from './time.js';
 const skClone=T.skClone;
@@ -51,7 +51,7 @@ export class Glove{constructor(left){const g=this.g=new T.Group();const o=model(
   set(x,y,z,yaw=0,pitch=0,roll=0,s=1){const g=this.g;g.visible=s>.02;g.position.set(x,y,z);g.rotation.set(roll,yaw,pitch);g.scale.setScalar(Math.max(.001,s));return this}
   hide(){this.g.visible=false}}
 export let gl,gr;
-export function initFx(){smoke=new Puffs(260,false);glow=new Puffs(520,true);tileLights();const ng=new T.PlaneGeometry(.34,.17,6,1);{const p=ng.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*11)*.022);ng.computeVertexNormals()}const nt=noteTex();noteMat=new T.MeshStandardMaterial({map:nt,side:T.DoubleSide,roughness:.8,emissive:'#fff',emissiveMap:nt,emissiveIntensity:.28});for(let i=0;i<46;i++)notes.push({m:mk(new T.Mesh(ng,noteMat))});
+export function initFx(){smoke=new Puffs(260,false);glow=new Puffs(520,true);tileLights();const ng=new T.PlaneGeometry(.34,.17,6,1);{const p=ng.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*11)*.022);ng.computeVertexNormals()}const nt=noteTex();noteMat=stdM({map:nt,side:T.DoubleSide,roughness:.8,emissive:'#fff',emissiveMap:nt,emissiveIntensity:.28});for(let i=0;i<46;i++)notes.push({m:mk(new T.Mesh(ng,noteMat))});
   {const m=model('coin');for(let i=0;i<40;i++){const o=new T.Group(),k=m.clone(true);k.position.y=-.007;o.add(k);o.visible=false;S.add(o);coins.push({m:o})}}
   const ft=footTex();for(let i=0;i<16;i++){const m=new T.Mesh(new T.PlaneGeometry(.10,.20).rotateX(-Math.PI/2),new T.MeshBasicMaterial({alphaMap:ft,color:'#120d0a',transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));m.visible=false;m.renderOrder=2;S.add(m);feet.push({m,a:0})}
   skM=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,blending:T.MultiplyBlending,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3}),SK);skM.frustumCulled=false;skM.renderOrder=2;skM.visible=false;skO.scale.set(0,0,0);skO.updateMatrix();for(let i=0;i<SK;i++){sk.push({a:0});skM.setMatrixAt(i,skO.matrix);skM.setColorAt(i,skC.set('#fff'))}S.add(skM);

@@ -9,7 +9,10 @@ export function load(theme,q,on){return ready??=(async()=>{T=theme;BD.setBoard(t
 function newCanvas(q){canvas?.remove();canvas=document.createElement('canvas');canvas.id='c';canvas.setAttribute('aria-hidden','true');document.getElementById('view').prepend(canvas);X.initGfx(canvas,q,()=>{G.off=true;onLost?.()});touch(canvas)}
 // the phone took the picture away: a new canvas gets the same board, with no new download
 export function revive(q){newCanvas(q);G.off=false;X.lightEnv();G.dirty=true;X.wake()}
-export function quality(q){G.q=q;const s=G.sun.shadow;s.mapSize.setScalar(Q[q].shadow);s.map?.dispose();s.map=null;G.requality();X.wake()}
+export function quality(q){G.q=q;const s=G.sun.shadow;G.sun.castShadow=!!Q[q].shadow;s.mapSize.setScalar(Q[q].shadow||1024);s.map?.dispose();s.map=null;G.requality();X.wake()}
+// a TV: draws the whole board a few times, as fast as it can, and gives the milliseconds for one picture
+export async function timeIt(n=10){const g=G.R.getContext(),px=new Uint8Array(4),was={...cam},one=()=>{X.resize();X.draw();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px)};Object.assign(cam,S.fit());one();one();await new Promise(r=>setTimeout(r,30));const t=performance.now();for(let i=0;i<n&&performance.now()-t<2500;i++){cam.yaw+=.6;one();if(i===n-1||performance.now()-t>2300)n=i+1}const ms=(performance.now()-t)/n;Object.assign(cam,was);X.wake();return ms}
+export const info=()=>{X.draw();const i=G.R.info.render;return{calls:i.calls,tris:i.triangles,w:G.canvas.width,h:G.canvas.height}};
 export const whenLost=f=>{onLost=f};export {player,cam,G};
 let at=null; // which rest view the camera is in, so a turned phone fits it again
 // ---------- the title: the board seen low, behind the words ----------
@@ -67,8 +70,8 @@ export class Board3D{
       case'house':at=null;s=e.why==='sold'?S.unbuild(e.pos):S.build(e.pos,e.h,{drop:e.why==='moved'||e.why==='back'});break;
       case'mortgage':{const c=W.cover(e.pos,true);s=S.mortgage(e.pos,e.m,c);break}
       case'secret':at=null;s=S.draw(o.open?C(e.k):null,{hold:o.ask?1.25:1.6});keep=true;break;
-      case'card':at=null;s=S.draw(C(e.k),{hold:o.ask?1.25:2.6});keep=true;break;
-      case'crime':at=null;snd.play('heist');s=S.draw(C(e.k),{used:1,hold:2.2});keep=true;break;
+      case'card':at=null;s=S.draw(C(e.k),{hold:o.ask?1.25:o.tv?4.2:2.6});keep=true;break;
+      case'crime':at=null;snd.play('heist');s=S.draw(C(e.k),{used:1,hold:o.tv?3:2.2});keep=true;break;
       case'blocked':s=S.protect(p,C('dog'));break;case'insured':s=S.protect(p,C('insurance'));break;case'solved':s=S.protect(p,C('detective'));break;
       case'success':at=null;s=e.k==='hack'?S.hack():S.pause(.1);if(e.k==='hack')at=S.fit;break;
       case'stolen':at=null;s=S.heist(e.wait?undefined:e.pos,p);break;case'burnt':at=null;s=S.arson(e.wait?undefined:e.pos,p);break;

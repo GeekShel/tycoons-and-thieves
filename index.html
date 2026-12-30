@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Tycoons &amp; Thieves</title>
-<meta name="description" content="Buy it. Build it. Steal it. A property board game with crime cards for 2 to 6 players, on one phone or on several phones without internet.">
+<meta name="description" content="Buy it. Build it. Steal it. A property board game with crime cards for 2 to 6 players, on one phone, on several phones without internet, or with the board on a TV.">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0c1714">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/game.css"><link rel="modulepreload" href="lib/three.js">
 <script>/* the intro plays each time the game is opened, not when the same page loads again. */
-try{const n=performance.getEntriesByType('navigation')[0]?.type;if(!/\.github\.io$/.test(location.hostname)||n!=='reload'&&n!=='back_forward'){document.documentElement.classList.add('opening');document.querySelector('meta[name=theme-color]').content='#080b18'}}catch{}</script></head><body>
+try{if(/[?&]tv\b/.test(location.search)||/Tizen|SMART-TV|SmartTV/i.test(navigator.userAgent))throw 0;const n=performance.getEntriesByType('navigation')[0]?.type;if(!/\.github\.io$/.test(location.hostname)||n!=='reload'&&n!=='back_forward'){document.documentElement.classList.add('opening');document.querySelector('meta[name=theme-color]').content='#080b18'}}catch{}</script></head><body>
 <div id="intro"></div>
 <p id="load">Setting up the board</p>
 <div id="view"></div>

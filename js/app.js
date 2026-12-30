@@ -1,5 +1,5 @@
 // The installed game: keeps every file on the phone so that it opens with no internet, installs from the title, and takes new versions quietly.
-export const VERSION = '1.0.2';
+export const VERSION = '1.1.0';
 // only on its own website: a copy somewhere else can't be installed, and can't link phones
 export const onSite = /\.github\.io$/.test(location.hostname) || location.search.includes('app=1');
 const mode = m => !!globalThis.matchMedia?.(`(display-mode: ${m})`).matches;
