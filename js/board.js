@@ -31,6 +31,8 @@ export class Board {
     const c = this.cells[i]; if (!l) return; const o = l.o >= 0 ? this.P[l.o] : null; c.classList.toggle('owned', !!o); c.classList.toggle('mort', !!l.m); if ((this.mk[i]?.o ?? -1) !== l.o) this.badge(i, o); if (o) c.style.setProperty('--own', COL[o.piece]); else c.style.removeProperty('--own');
     const b = c.querySelector('.band'); if (b) b.replaceChildren(...(l.h === 5 ? [h('i', { className: 'hotel' })] : Array.from({ length: l.h }, () => h('i', {}))));
   }
+  // a trade: the land that changes hands in the colour of its owner of now, the rest of the board dimmed. S: [[spaces, player], ...]
+  deal(S) { const o = {}; for (const [L, p] of S) for (const i of L) o[i] = COL[this.P[p].piece]; this.bd.classList.toggle('dealing', !!Object.keys(o).length); this.cells.forEach((c, i) => { c.classList.toggle('deal', !!o[i]); this.mk[i]?.classList.toggle('deal', !!o[i]); if (o[i]) c.style.setProperty('--dk', o[i]) }) }
   mark(i) { this.cells.forEach((c, k) => c.classList.toggle('hot', k === i)) }
   // the spaces a move shows: all of them up to 10, else the first five, Start, and the last five
   static stops(path) { return path.length <= 10 ? path : path.filter((p, i) => i < 5 || i >= path.length - 5 || p === 0) }

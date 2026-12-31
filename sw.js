@@ -1,6 +1,6 @@
 /* Tycoons & Thieves: keeps the whole game on the phone, so it opens with no internet and never mixes two versions.
    The list of files is written by tools/release.mjs. Only files that changed are downloaded again. */
-const VERSION = "1.1.0", FILES = {
+const VERSION = "1.2.0", FILES = {
   "audio/build.mp3": "1e0f6d8e4ff3",
   "audio/card.mp3": "14c7494e1384",
   "audio/cash.mp3": "c8ffa475768a",
@@ -41,7 +41,7 @@ const VERSION = "1.1.0", FILES = {
   "audio/van.mp3": "640faa9227fe",
   "audio/whoosh.mp3": "e13a630fe120",
   "audio/yacht.mp3": "0f42cd4713f0",
-  "css/game.css": "dfc591a07a76",
+  "css/game.css": "7c28273954b4",
   "fonts/abril.woff2": "f689b22f0b97",
   "fonts/barlow500.woff2": "2bb52fb4fc06",
   "fonts/barlow600.woff2": "87bea23eaaae",
@@ -60,9 +60,10 @@ const VERSION = "1.1.0", FILES = {
   "img/skyscraper.webp": "095b65a920e7",
   "img/van.webp": "01baf9ec8937",
   "img/yacht.webp": "3e0f85d73c73",
-  "js/app.js": "2a2fcb374292",
-  "js/board.js": "6546e1e4a578",
+  "js/app.js": "370ea36123bf",
+  "js/board.js": "821878c22ed7",
   "js/computer.js": "a8c2639cbd64",
+  "js/deal.js": "b6b739aa01b1",
   "js/intro/draw.js": "837129c4d27e",
   "js/intro/open.js": "e69d80b00466",
   "js/intro/play.js": "b307a7e8ed9e",
@@ -83,9 +84,9 @@ const VERSION = "1.1.0", FILES = {
   "js/pics.js": "f5476fec2f65",
   "js/rules.js": "100ba6f2adc6",
   "js/settings.js": "101f1e6beccb",
-  "js/setup.js": "23af74e17ad3",
+  "js/setup.js": "2d20a0c45fa0",
   "js/sound.js": "da0c24c11e97",
-  "js/table.js": "479527db54de",
+  "js/table.js": "f9c770b64720",
   "js/three/board.js": "e37885ce9d84",
   "js/three/fx.js": "ce569f6281e7",
   "js/three/gfx.js": "73965ba80c4f",
@@ -152,8 +153,8 @@ const VERSION = "1.1.0", FILES = {
   "tex/weave.webp": "9766aaea57c5",
   "tex/weave_n.webp": "f0c958ccfdff",
   "tex/yacht_ao.webp": "8abbcb366a02",
-  "theme/made-up-cities-40.json": "96acb8ae96f4",
-  "theme/made-up-cities.json": "5d566366432c",
+  "theme/made-up-cities-40.json": "9ea30086786a",
+  "theme/made-up-cities.json": "ad757f084c48",
   "index.html": "b5198b349364",
   "manifest.webmanifest": "44ad3c9498cc"
 };

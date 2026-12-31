@@ -380,7 +380,7 @@
    "text": "Steal 150 from one player.",
    "rarity": "Common",
    "pic": "wallet",
-   "copies": 8,
+   "copies": 7,
    "do": [
     "cash", 150
    ]
@@ -392,7 +392,7 @@
    "text": "Blocks one crime against you, with no roll.",
    "rarity": "Common",
    "pic": "dog",
-   "copies": 7,
+   "copies": 6,
    "do": [
     "block"
    ]
@@ -416,7 +416,7 @@
    "text": "Take one random secret card from a player.",
    "rarity": "Common",
    "pic": "cards",
-   "copies": 6,
+   "copies": 5,
    "do": [
     "card"
    ]
@@ -428,7 +428,7 @@
    "text": "Send another player to jail.",
    "rarity": "Uncommon",
    "pic": "cuffs",
-   "copies": 5,
+   "copies": 4,
    "do": [
     "jail"
    ]
@@ -440,7 +440,7 @@
    "text": "Steal one house.",
    "rarity": "Uncommon",
    "pic": "house",
-   "copies": 5,
+   "copies": 4,
    "do": [
     "house"
    ]
@@ -452,7 +452,7 @@
    "text": "The bank pays you the value of what was stolen.",
    "rarity": "Uncommon",
    "pic": "shield",
-   "copies": 5,
+   "copies": 4,
    "do": [
     "repay"
    ]
@@ -462,9 +462,9 @@
    "name": "Small bill",
    "type": "event",
    "text": "Pay 50.",
-   "rarity": "Uncommon",
+   "rarity": "Common",
    "pic": "bill",
-   "copies": 4,
+   "copies": 5,
    "do": [
     "bank", -50
    ]
@@ -474,9 +474,9 @@
    "name": "Lucky day",
    "type": "event",
    "text": "Collect 100.",
-   "rarity": "Uncommon",
+   "rarity": "Common",
    "pic": "coin",
-   "copies": 4,
+   "copies": 5,
    "do": [
     "bank", 100
    ]
@@ -500,7 +500,7 @@
    "text": "Steal 100 from every other player.",
    "rarity": "Rare",
    "pic": "laptop",
-   "copies": 3,
+   "copies": 2,
    "do": [
     "cashall", 100
    ]
@@ -512,7 +512,7 @@
    "text": "Take one property with no buildings on it.",
    "rarity": "Rare",
    "pic": "land",
-   "copies": 3,
+   "copies": 2,
    "do": [
     "land"
    ]
@@ -536,7 +536,7 @@
    "text": "Go to Start and collect 200.",
    "rarity": "Rare",
    "pic": "Start",
-   "copies": 2,
+   "copies": 3,
    "do": [
     "go", 0
    ]
@@ -572,7 +572,7 @@
    "text": "Go on to the next transport space.",
    "rarity": "Rare",
    "pic": "Night Train",
-   "copies": 2,
+   "copies": 3,
    "do": [
     "next",
     "transport"
@@ -621,7 +621,7 @@
    "text": "Go back 3 spaces.",
    "rarity": "Rare",
    "pic": "uturn",
-   "copies": 2,
+   "copies": 3,
    "do": [
     "back", 3
    ]
@@ -633,7 +633,7 @@
    "text": "Every player pays you 30.",
    "rarity": "Rare",
    "pic": "cake",
-   "copies": 2,
+   "copies": 3,
    "do": [
     "each", 30
    ]
@@ -645,7 +645,7 @@
    "text": "You pay every player 30.",
    "rarity": "Rare",
    "pic": "cup",
-   "copies": 2,
+   "copies": 3,
    "do": [
     "each", -30
    ]
