@@ -7,8 +7,8 @@ export const value = (T, s, i) => s.land[i].m ? R.half(T.spaces[i].price) : T.sp
 export const rent = (T, s, i) => T.spaces[i].type === 'utility' ? `dice × ${T.utility[s.land.filter((l, k) => l && l.o === s.land[i].o && T.spaces[k].type === 'utility').length - 1]}` : num(R.rentOf(T, s, i));
 // who has how much of the city (or of the transport, or the utilities) that a space belongs to
 export function group(T, s, i) {
-  const x = T.spaces[i], L = x.type === 'plot' ? R.cityPlots(T, x.city) : T.spaces.map((y, k) => y.type === x.type ? k : -1).filter(k => k >= 0), c = s.players.map(p => [p.name, L.filter(k => s.land[k].o === p.id).length]).filter(a => a[1]), free = L.filter(k => s.land[k].o < 0).length;
-  return `${x.type === 'plot' ? T.cities[x.city].name : x.type === 'transport' ? 'Transport' : 'Utilities'}, ${L.length} in all: ${[...c, ...(free ? [['free', free]] : [])].map(a => a.join(' ')).join(', ')}`;
+  const x = T.spaces[i], L = x.type === 'plot' ? R.cityPlots(T, x.city) : T.spaces.map((y, k) => y.type === x.type ? k : -1).filter(k => k >= 0), c = s.players.map(p => [p.name + ' has', L.filter(k => s.land[k].o === p.id).length]).filter(a => a[1]), free = L.filter(k => s.land[k].o < 0).length;
+  return `${x.type === 'plot' ? T.cities[x.city].name : x.type === 'transport' ? 'Transport' : 'Utilities'} (${L.length} places): ${[...c.map(a => a.join(' ')), ...(free ? [`${free} free`] : [])].join(', ')}`;
 }
 export const signed = n => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${num(Math.abs(n))}`;
 // both sides next to each other: [{ id, gives, gets, cash, worth, more, full }]
