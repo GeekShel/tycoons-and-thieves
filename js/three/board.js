@@ -9,6 +9,8 @@ export function at(i){i=((i%N)+N)%N;const s=i/(SIDE+1)|0,k=i%(SIDE+1),a=k?-H+C+W
   const along=k?H-C-W*(k-.5):m;
   if(s===0){x=-m;z=along;dx=0;dz=-1}else if(s===1){x=-along;z=-m;dx=1;dz=0}else if(s===2){x=m;z=-along;dx=0;dz=1}else{x=along;z=m;dx=-1;dz=0}
   const ox=s===0?-1:s===2?1:0,oz=s===1?-1:s===3?1:0,o=k?.19:0;return{x,z,dx,dz,ox,oz,lx:x+ox*o,lz:z+oz*o,side:s,corner:!k,yaw:Math.atan2(-dz,dx),bx:x-ox*(DD/2-BAND/2),bz:z-oz*(DD/2-BAND/2),i}}
+// where things are on the middle of the board; each theme has its own places. UP: where a drawn card is held, LAP: where the laptop opens, WIN: where the winner stands
+export const PL={};export const CITY_PL={BANK:{x:0,y:.5,z:-1.9},DECK:{x:-2.75,z:1.82},USED:{x:2.75,z:1.82},UP:{a:-2.35,b:2.35,y:1.05,z:2.35},DICE:{x:0,z:2.42},REST:[[-.28,2.35],[.34,2.57]],WIN:2.35};Object.assign(PL,CITY_PL);
 // ---------- lettering ----------
 let DECK='';
 export const isCard=s=>s.type==='card';
@@ -58,9 +60,9 @@ function paintMiddle(){const px=Q[G.q].board/2,I=H-DD,u=px/(2*I),[g,o]=canvasPai
   for(const[x,n]of[[-2.75,DECK],[2.75,'Used cards']])both(.95,k=>{k.lineWidth=u*.012;const w=u*1.16,h=u*1.64,X=c+x*u-w/2,Y=c+u*1.0;k.strokeRect(X,Y,w,h);k.font=`${u*.26}px ${F1}`;k.textAlign='center';k.textBaseline='middle';k.fillText(n,c+x*u,Y+h+u*.20)});
   return[g.canvas,o.canvas]}
 const barIn=S=>(w,h,d,x,y,z,m,r=.008)=>{const e=new T.Mesh(roundBox(w,h,d,r),m);e.position.set(x,y,z);e.castShadow=e.receiveShadow=true;S.add(e);return e};
-const out={};let own=null;
+export const out={};let own=null;
 // the parts that every board shares
-export function buildBoard(){const S=G.scene;
+export function buildBoard(){const S=G.root;
   // table
   const tb=G.tex.walnut.clone();tb.repeat.set(4,4);tb.needsUpdate=true;const tn=G.tex.walnut_n.clone();tn.repeat.set(4,4);tn.needsUpdate=true;
   const tm=stdM({map:tb,normalMap:tn,normalScale:new T.Vector2(.35,.35),roughness:.42,color:'#b8a594'});tm.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <opaque_fragment>','{float d=length(vWp.xz-vec2(-1.,.5));outgoingLight*=mix(.12,1.,smoothstep(24.,7.,d));float e=max(abs(vWp.x),abs(vWp.z))-6.30;outgoingLight*=mix(.42,1.,smoothstep(-.05,.75,e));}\n#include <opaque_fragment>')};
@@ -73,18 +75,19 @@ export function buildBoard(){const S=G.scene;
   const bed=new T.Mesh(new T.PlaneGeometry(2*H,2*H).rotateX(-Math.PI/2),br);bed.position.y=-.032;bed.receiveShadow=true;S.add(bed);
   const bank=out.bank=model('bank');bank.position.set(0,-.02,-2.35);S.add(bank);
   // the deck, and the place for used cards
-  const f=ct(cardBack(Q[G.q].phys?512:256,DECK),true),bk=out.back=phyM({map:f,roughness:.5,clearcoat:.12,clearcoatRoughness:.3,envMapIntensity:.7}),ed=out.edge=stdM({color:'#efe6d2',roughness:.8}),g=out.deck=new T.Group();
+  const f=ct(cardBack(Q[G.q].phys?512:256,DECK,''),true),bk=out.back=phyM({map:f,roughness:.5,clearcoat:.12,clearcoatRoughness:.3,envMapIntensity:.7}),ed=out.edge=stdM({color:'#efe6d2',roughness:.8}),g=out.deck=new T.Group();
   if(lite()){const e=new T.Mesh(new T.BoxGeometry(.98,.252,1.40),ed),q=new T.Mesh(new T.PlaneGeometry(.98,1.40).rotateX(-Math.PI/2),bk);e.position.y=.126;q.position.y=.2535;e.castShadow=true;g.add(e,q)}else for(let i=0;i<14;i++){const e=new T.Mesh(new T.BoxGeometry(.98,.0175,1.40),[ed,ed,bk,ed,ed,ed]);e.position.set(Math.sin(i*2.3)*.012,.009+i*.018,Math.cos(i*1.7)*.012);e.rotation.y=Math.sin(i*3.1)*.018;e.castShadow=e.receiveShadow=true;g.add(e)}g.position.set(-2.75,-.02,1.82);S.add(g);
   buildSpaces();return out}
 // small chips: all spaces in one drawing call. pull(i) takes one out of it, for the scene that lifts it; pull(-1) puts it back
-function oneTile(S,gs,m){const L=gs.map(e=>e.geometry.index?e.geometry.toNonIndexed():e.geometry),n=L.reduce((a,g)=>a+g.attributes.position.count,0),g=new T.BufferGeometry(),P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),at0=[];let o=0;gs.forEach((e,i)=>{const p=L[i].attributes.position,q=L[i].attributes.normal,u=L[i].attributes.uv;at0.push([o,p.count]);for(let k=0;k<p.count;k++,o++){P.set([p.getX(k)+e.position.x,p.getY(k)+e.position.y,p.getZ(k)+e.position.z],o*3);N.set([q.getX(k),q.getY(k),q.getZ(k)],o*3);U.set([u.getX(k),u.getY(k)],o*2)}e.visible=false});
-  g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));const all=new T.Mesh(g,m),Y=P.slice();all.receiveShadow=true;S.add(all);let now=-1;out.pull=i=>{if(i===now)return;if(now>=0){const[a,c]=at0[now];P.set(Y.subarray(a*3,(a+c)*3),a*3);gs[now].visible=false}if(i>=0){const[a,c]=at0[i];P.fill(0,a*3,(a+c)*3);gs[i].visible=true}now=i;g.attributes.position.needsUpdate=true}}
+export function oneTile(S,gs,m,to=out){const L=gs.map(e=>e.geometry.index?e.geometry.toNonIndexed():e.geometry),n=L.reduce((a,g)=>a+g.attributes.position.count,0),g=new T.BufferGeometry(),P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),at0=[];let o=0;gs.forEach((e,i)=>{const p=L[i].attributes.position,q=L[i].attributes.normal,u=L[i].attributes.uv;at0.push([o,p.count]);for(let k=0;k<p.count;k++,o++){P.set([p.getX(k)+e.position.x,p.getY(k)+e.position.y,p.getZ(k)+e.position.z],o*3);N.set([q.getX(k),q.getY(k),q.getZ(k)],o*3);U.set([u.getX(k),u.getY(k)],o*2)}e.visible=false});
+  g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));const all=new T.Mesh(g,m),Y=P.slice();all.receiveShadow=true;S.add(all);let now=-1;to.pull=i=>{if(i===now)return;if(now>=0){const[a,c]=at0[now];P.set(Y.subarray(a*3,(a+c)*3),a*3);gs[now].visible=false}if(i>=0){const[a,c]=at0[i];P.fill(0,a*3,(a+c)*3);gs[i].visible=true}now=i;g.attributes.position.needsUpdate=true}}
 // the spaces, the green leather and the jail: made again when the game changes to another board
-export function buildSpaces(){if(own){own.traverse(e=>{if(e.isMesh&&!e.userData.keep){e.geometry.dispose()}});for(const m of[out.tileMat,out.midMat]){m.map.dispose();m.roughnessMap?.dispose();m.normalMap?.dispose();m.dispose()}own.removeFromParent()}
-  const S=own=new T.Group();G.scene.add(S);const br=mat('brass'),bar=barIn(S);
+export function dropSpaces(){if(own){own.traverse(e=>{if(e.isMesh&&!e.userData.keep){e.geometry.dispose()}});for(const m of[out.tileMat,out.midMat]){m.map.dispose();m.roughnessMap?.dispose();m.normalMap?.dispose();m.dispose()}own.removeFromParent();own=null}}
+export function buildSpaces(){dropSpaces();
+  const S=own=new T.Group();G.root.add(S);const br=mat('brass'),bar=barIn(S);
   const[a,b]=paintTiles(),ta=ct(a,true,false),tb2=ct(b,false,false),tmL=phyM({map:ta,roughnessMap:tb2,metalnessMap:tb2,roughness:1,metalness:1,clearcoat:.10,clearcoatRoughness:.25,envMapIntensity:.62});out.tileMat=tmL;
   const gs=[];const gap=.022;B.spaces.forEach((s,I)=>{const p=at(I),hor=p.side%2===0,w=(p.corner?C:hor?DD:W)-gap,d=(p.corner?C:hor?W:DD)-gap,g=roundBox(w,.05,d,.010,2);const ps=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<ps.count;i++)uv.setXY(i,(ps.getX(i)+p.x+H)/(2*H),(ps.getZ(i)+p.z+H)/(2*H));const e=new T.Mesh(g,tmL);e.position.set(p.x,-.05,p.z);e.receiveShadow=true;S.add(e);gs[I]=e});out.tiles=gs;out.pull=()=>{};if(lite())oneTile(S,gs,tmL);
   const[c,d]=paintMiddle(),I=H-DD,ln=G.tex.leather_n.clone();ln.repeat.set(9,9);ln.needsUpdate=true;const mm=phyM({map:ct(c,true),roughnessMap:ct(d),metalnessMap:ct(d),roughness:1,metalness:1,normalMap:ln,normalScale:new T.Vector2(.42,.42),clearcoat:.12,clearcoatRoughness:.4});out.midMat=mm;const mid=new T.Mesh(new T.PlaneGeometry(2*I-.03,2*I-.03).rotateX(-Math.PI/2),mm);mid.position.y=-.012;mid.receiveShadow=true;S.add(mid);
   for(const s of[-1,1]){bar(2*I+.03,.035,.03,0,-.025,s*I,br,.006);bar(.03,.035,2*I+.03,s*I,-.025,0,br,.006)}
-  const jl=out.jail??=model('jail'),j=at(JAIL);jl.scale.setScalar(CK);jl.position.set(j.x+C/2-.55*CK,0,j.z+C/2-.55*CK);G.scene.add(jl);out.door=jl.part('door');out.doorX=out.door.position.x;out.cell={x:jl.position.x+.06*CK,z:jl.position.z+.06*CK,y:.045};
+  const jl=out.jail??=model('jail'),j=at(JAIL);jl.scale.setScalar(CK);jl.position.set(j.x+C/2-.55*CK,0,j.z+C/2-.55*CK);G.root.add(jl);out.door=jl.part('door');out.doorX=out.door.position.x;out.cell={x:jl.position.x+.06*CK,z:jl.position.z+.06*CK,y:.045};
 }

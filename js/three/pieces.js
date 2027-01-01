@@ -4,7 +4,7 @@ import {at,C,N as ALL,JAIL,CK,VIS as OUT} from './board.js';
 import {lerp,clamp,span,E} from './time.js';
 import * as F from './fx.js';
 import {snd} from '../sound.js';
-export const COL={jet:'#c3202e',yacht:'#1d4fb4',van:'#e8941a',skyscraper:'#12a18d',safe:'#1c7a3b',mask:'#8146cf'};
+export const COL={jet:'#c3202e',yacht:'#1d4fb4',van:'#e8941a',skyscraper:'#12a18d',safe:'#1c7a3b',mask:'#8146cf',raff:'#c3202e',bird:'#1d4fb4',orang:'#e8941a',boat:'#12a18d',croc:'#1c7a3b',sape:'#8146cf'};
 export const STEP=.3,MAX=10;
 // which spaces are shown: all of them up to 10; otherwise the first three, the last three, Start if it is passed, and an even spread between
 export function stops(from,n){if(n<=MAX)return[...Array(n+1).keys()];const s=new Set([0,1,2,3,n-2,n-1,n]);for(let k=1;k<=n;k++)if((from+k)%ALL===0)s.add(k);let left=MAX+1-s.size,mid=[...Array(n-6).keys()].map(i=>i+4).filter(k=>!s.has(k)&&k<n-2);for(let i=0;i<left&&mid.length;i++)s.add(mid[Math.round((i+.5)*mid.length/left-.5)]);return[...s].sort((a,b)=>a-b)}
@@ -20,8 +20,8 @@ export function ring(s){const i=Math.floor(s),f=s-i,a=lane(i),b=lane(i+1);return
 const heading=s=>{const a=ring(s-.28),b=ring(s+.28);return Math.atan2(-(b.z-a.z),b.x-a.x)};
 const trap=(k,N)=>{const a=Math.min(.45,.55/N),v=1/(1-a);return(k<a?v*k*k/(2*a):k>1-a?1-v*(1-k)**2/(2*a):v*(k-a/2))*N};
 export class Piece{
-  constructor(n){this.n=n;this.k=1;const o=this.o=new T.Group();o.rotation.order='YXZ';this.lean=new T.Group();this.lean.add(o);this.m=model(n,{col:COL[n],uniq:n==='skyscraper'?'a':''});o.add(this.m);G.scene.add(this.lean);this.shift={x:0,z:0};this.y=0;this.a=1;
-    if(n==='skyscraper'){this.m2=model(n,{col:COL[n],uniq:'b'});G.scene.add(this.m2);this.m2.visible=false;this.cut=[new T.Plane(new T.Vector3(0,-1,0),9),new T.Plane(new T.Vector3(0,-1,0),9)];[this.m,this.m2].forEach((m,i)=>m.traverse(q=>{if(q.isMesh){q.material.clippingPlanes=[this.cut[i]];q.material.clipShadows=true}}));G.R.localClippingEnabled=true;this.rings=[0,1].map(()=>{const r=new T.Mesh(new T.RingGeometry(.02,.30,4,1).rotateX(-Math.PI/2).rotateY(Math.PI/4),new T.MeshBasicMaterial({color:new T.Color('#5ff5e0').multiplyScalar(2),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));G.scene.add(r);return r})}
+  constructor(n){this.n=n;this.k=1;const o=this.o=new T.Group();o.rotation.order='YXZ';this.lean=new T.Group();this.lean.add(o);this.m=model(n,{col:COL[n],uniq:n==='skyscraper'?'a':''});o.add(this.m);G.root.add(this.lean);this.shift={x:0,z:0};this.y=0;this.a=1;
+    if(n==='skyscraper'){this.m2=model(n,{col:COL[n],uniq:'b'});G.root.add(this.m2);this.m2.visible=false;this.cut=[new T.Plane(new T.Vector3(0,-1,0),9),new T.Plane(new T.Vector3(0,-1,0),9)];[this.m,this.m2].forEach((m,i)=>m.traverse(q=>{if(q.isMesh){q.material.clippingPlanes=[this.cut[i]];q.material.clipShadows=true}}));G.R.localClippingEnabled=true;this.rings=[0,1].map(()=>{const r=new T.Mesh(new T.RingGeometry(.02,.30,4,1).rotateX(-Math.PI/2).rotateY(Math.PI/4),new T.MeshBasicMaterial({color:new T.Color('#5ff5e0').multiplyScalar(2),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));G.root.add(r);return r})}
     if(n==='safe'){this.door=this.m.part('door');this.door.rotation.y=-1.95}
     if(n==='van'){this.w=['w1','w2','w3','w4'].map(k=>this.m.part(k));this.w.forEach(q=>q.rotation.order='YXZ')}
     if(n==='mask'){this.tails=[-1,1].map(s=>{const g=new T.PlaneGeometry(1,1,10,1),m=new T.Mesh(g,stdM({color:'#17151b',roughness:.5,side:T.DoubleSide}));m.castShadow=true;m.frustumCulled=false;m.userData.s=s;this.m.add(m);return m});this.wave(0,.15)}

@@ -4,10 +4,11 @@
 // A TV can show the board (book.tv). It is not one of the phones: it has no seat, no copy of the save and no vote, and never hosts. It gets what everybody may see,
 // and the phones wait with their buttons until the TV has shown what happened.
 // Every host has its own, ever higher term. A phone only follows the highest term it knows, so an old host that returns steps down.
-import * as R from '../rules.js'; import { decide } from '../computer.js'; import { words } from '../words.js'; import { split, combine } from './vault.js';
+import * as R from '../rules.js'; import { decide } from '../computer.js'; import { words } from '../words.js'; import { split, combine } from './vault.js'; import { twin } from '../lang.js';
 // what this version understands. 1: the first board, of 36 spaces. 2: also the one of 40. A game only asks for what its own board needs
-// (proto in the theme file), so phones with an older version can still play on in an older game. 3: a TV shows the board
-export const PROTO = 3, FIRST = 'made-up-cities';
+// (proto in the theme file), so phones with an older version can still play on in an older game. 3: a TV shows the board.
+// 4: boards with a look, words and pieces of their own
+export const PROTO = 4, FIRST = 'made-up-cities';
 // all in milliseconds. grace: how long a silent host is waited for. away: when a silent player counts as away. gate: how long
 // the others wait for a slow screen after the first one is done. tv: how long the TV may take to show one move
 export const TIME = { tv: 40000, grace: 20000, rank: 6000, away: 8000, hidden: 15000, gate: 5000, cap: 45000, keep: 3, vote: 5000, nap: 5000 };
@@ -21,7 +22,7 @@ export class Room {
   reset() { this.mode = 'none'; this.role = 'guest'; this.book = null; this.lobby = null; this.people = []; this.s = null; this.r = 0; this.keep = []; this.log = []; this.left = 0; this.acc = 0; this.voted = 0; this.down = {}; this.met = {}; this.bg = {}; this.seenBy = {}; this.gotBy = {}; this.queue = []; this.choice = null; this.st = null; this.stAt = 0; this.oldOn = []; this.bid = null; this.want = null; this.sent = null; this.think = 0; this.last = 0; this.hold = 0; this.newerCopy = null; this.waitHost = null; this.mv = 0; this.stSent = ''; this.stTime = 0; this.gone = false; this.denied = null; this.shown = 0; this.tvInfo = null }
 
   use(id = FIRST) { const T = this.boards[id]; if (T) this.T = T; return !!T } // the board of the game that this phone is in
-  get proto() { return this.book?.tv ? 3 : this.mode === 'join' ? 1 : this.T.proto || 1 }
+  get proto() { return Math.max(this.book?.tv ? 3 : 1, this.mode === 'join' ? 1 : this.T.proto || 1) }
 
   // ---------- who is who ----------
   get host() { return this.role === 'host' }
@@ -49,9 +50,9 @@ export class Room {
   away(pid) { return this.awayFor(pid) >= TIME.away }
 
   // ---------- before the game ----------
-  openLobby(cfg, seats, name) { // seats: people on this phone and computers
-    this.reset(); this.T = this.newest; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term: 8, host: this.me, phones: [{ pid: this.me, name, seats: [] }], on: [this.me], order: [] };
-    this.lobby = { cfg: { ...cfg }, seats: seats.map(s => ({ name: s.name, piece: s.piece, kind: s.kind, pid: s.kind === 'human' ? this.me : null })) }; this.sendLobby();
+  openLobby(cfg, seats, name, T = this.newest) { // seats: people on this phone and computers. T: the board that the host chose, for everybody
+    this.reset(); this.T = T; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term: 8, host: this.me, phones: [{ pid: this.me, name, seats: [] }], on: [this.me], order: [] };
+    this.lobby = { cfg: { ...cfg }, seats: seats.map(s => ({ name: s.name, piece: twin(T, s.piece), kind: s.kind, pid: s.kind === 'human' ? this.me : null })) }; this.sendLobby();
   }
   join(people) { this.reset(); this.people = people; this.name = people[0].name; this.mode = 'join'; this.ui.change() }
   // the people of one phone take their seats: free piece, own name, and a computer makes room when the table is full
@@ -60,7 +61,7 @@ export class Room {
     for (const p of people.slice(0, MAX)) {
       const all = [...rest, ...out]; if (all.length >= MAX) { const c = rest.findLastIndex(s => s.kind !== 'human'); if (c < 0) break; rest.splice(c, 1) }
       const used = [...rest, ...out], base = String(p.name || '').trim().slice(0, 12) || 'Player'; let n = base, k = 2; while (used.some(s => s.name.toLowerCase() === n.toLowerCase())) n = base.slice(0, 10) + ' ' + k++;
-      const free = this.T.pieces.map(x => x.id).filter(x => !used.some(s => s.piece === x)); out.push({ name: n, kind: 'human', pid, piece: free.includes(p.piece) ? p.piece : free.includes(old[out.length]?.piece) ? old[out.length].piece : free[0] });
+      const free = this.T.pieces.map(x => x.id).filter(x => !used.some(s => s.piece === x)); out.push({ name: n, kind: 'human', pid, piece: free.includes(twin(this.T, p.piece)) ? twin(this.T, p.piece) : free.includes(old[out.length]?.piece) ? old[out.length].piece : free[0] });
     }
     rest.splice(at < 0 ? rest.length : Math.min(at, rest.length), 0, ...out); this.lobby.seats = rest; const ph = this.phone(pid); if (ph && out[0]) ph.name = out[0].name; return out.length;
   }
@@ -74,11 +75,11 @@ export class Room {
   start(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     const L = this.lobby.seats, B = this.book; for (const p of B.phones) p.seats = L.map((s, i) => s.pid === p.pid ? i : -1).filter(i => i >= 0); B.phones = B.phones.filter(p => p.pid === this.me || p.seats.length);
     B.order = B.phones.map(p => p.pid); for (let i = B.order.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1));[B.order[i], B.order[j]] = [B.order[j], B.order[i]] }
-    B.on = B.phones.map(p => p.pid).filter(p => this.linked(p)); this.s = R.newGame(this.T, this.lobby.cfg, L.map(s => ({ name: s.name, piece: s.piece, kind: s.kind })), seed).s; this.r = 0; this.mode = 'play'; this.left = this.s.cfg.timer * 1000; this.log = []; this.fresh(); this.commit([], { snap: true, first: true });
+    B.on = B.phones.map(p => p.pid).filter(p => this.linked(p)); this.s = R.newGame(this.T, this.lobby.cfg, L.map(s => ({ name: s.name, piece: s.piece, kind: s.kind })), seed).s; this.r = 0; this.mode = 'play'; this.left = this.s.cfg.timer * 1000; this.log = []; this.fresh(); this.opening = true; this.commit([], { snap: true, first: true });
   }
-  again() { // the same phones, a new game: back to the lobby. It gets the newest board when every phone knows it
+  again() { // the same phones, a new game: back to the lobby. It keeps its board, and only the first one, of 36, gives way to the one of 40 when every phone knows that
     const s = this.s, B = this.book, on = B.phones.filter(p => !p.left && this.linked(p.pid)), seats = s.players.map((p, i) => { const ph = B.phones.find(q => q.seats.includes(i)); return { name: p.name, piece: p.piece, kind: ph ? 'human' : p.kind === 'human' ? 'normal' : p.kind, pid: ph?.pid || null } }).filter(x => !x.pid || on.some(p => p.pid === x.pid));
-    const cfg = { ...s.cfg }, name = this.name, term = B.term, met = this.met, tv = B.tv; if (on.every(p => p.pid === this.me || this.can[p.pid] >= (this.newest.proto || 1))) this.T = this.newest; this.reset(); this.met = met; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term, tv, host: this.me, phones: on.map(p => ({ pid: p.pid, name: p.name, seats: [] })), on: on.map(p => p.pid), order: [] }; this.lobby = { cfg, seats }; this.sendLobby();
+    const cfg = { ...s.cfg }, name = this.name, term = B.term, met = this.met, tv = B.tv; if (this.T.id === FIRST && on.every(p => p.pid === this.me || this.can[p.pid] >= (this.newest.proto || 1))) this.T = this.newest; this.reset(); this.met = met; this.name = name; this.mode = 'lobby'; this.role = 'host'; this.book = { gid: hex(), term, tv, host: this.me, phones: on.map(p => ({ pid: p.pid, name: p.name, seats: [] })), on: on.map(p => p.pid), order: [] }; this.lobby = { cfg, seats }; this.sendLobby();
   }
   fresh() { for (const q of this.queue) q.done?.('Try again'); this.queue = []; if (this.want) { const w = this.want; this.want = null; w.done('Try again') } this.choice = null; this.seenBy = {}; this.gotBy = {}; this.oldOn = []; this.sent = { at: this.now(), first: null }; this.think = 0; this.bid = null; this.newerCopy = null; this.waitHost = null; this.denied = null; this.stSent = '' }
 
@@ -125,10 +126,10 @@ export class Room {
     if (s.over) return; if (t < this.hold) { this.stopped = 'check'; return } const ok = this.quorum();
     if (ok) { const gone = B.on.filter(p => !this.linked(p) && this.awayFor(p) >= TIME.away); if (gone.length) this.roster(B.on.filter(p => !gone.includes(p))) }
     this.stopped = this.newerCopy ? 'newer' : ok ? null : 'alone'; if (this.newerCopy) this.tickNewer(t); if (this.stopped) return;
-    const ready = this.allSeen(), a = s.ask, ph = a.who >= 0 && s.players[a.who].kind === 'human' ? this.phoneOf(a.who) : null, gone = !!ph && this.away(ph.pid);
+    const ready = this.allSeen(); if (ready) this.opening = false; const a = s.ask, ph = a.who >= 0 && s.players[a.who].kind === 'human' ? this.phoneOf(a.who) : null, gone = !!ph && this.away(ph.pid);
     if (this.choice && this.choice.n !== s.n) this.choice = null; if (this.choice?.why === 'away' && !gone) this.choice = null;
     if (this.choice) { const p = this.phoneOf(this.choice.by); if (p && this.away(p.pid) || !p) this.choice.by = this.chooser() }
-    if (!s.paused && !this.choice) { this.acc += dt; if (ready && s.cfg.timer && this.turnAsk()) this.left = Math.max(0, this.left - dt) }
+    if (!s.paused && !this.choice) { if (!this.opening) this.acc += dt; /* the flight before the first turn is no game time */ if (ready && s.cfg.timer && this.turnAsk()) this.left = Math.max(0, this.left - dt) }
     if (!ready) return;
     while (this.queue.length) { const q = this.queue.shift(), e = this.take(q); if (q.id) q.from === this.me ? q.done(e) : this.say(q.from, e ? { k: 'no', id: q.id, err: e } : { k: 'ok', id: q.id }); if (!e) return }
     if (s.paused || this.choice) return;

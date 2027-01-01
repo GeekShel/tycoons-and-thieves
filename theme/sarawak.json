@@ -1,0 +1,755 @@
+{
+ "id": "sarawak",
+ "proto": 4,
+ "name": "Sarawak",
+ "game": "Tycoons & Thieves",
+ "tagline": "Buy it. Build it. Steal it.",
+ "money": "ringgit",
+ "start": 1800,
+ "bonus": 200,
+ "later": 30,
+ "bail": 60,
+ "cover": {
+  "thief": 50,
+  "frame": 60
+ },
+ "transport": [ 30, 60, 120, 240
+ ],
+ "utility": [ 5, 12
+ ],
+ "deck": "Make or Break",
+ "rarity": {
+  "Common": "#B8BEC6",
+  "Uncommon": "#3FA66B",
+  "Rare": "#2F7FD6",
+  "Legendary": "#E0A92E"
+ },
+ "pieces": [
+  {
+   "id": "orang",
+   "name": "Orangutan"
+  },
+  {
+   "id": "bird",
+   "name": "Hornbill"
+  },
+  {
+   "id": "boat",
+   "name": "Longboat"
+  },
+  {
+   "id": "croc",
+   "name": "Crocodile"
+  },
+  {
+   "id": "sape",
+   "name": "Sape"
+  },
+  {
+   "id": "raff",
+   "name": "Rafflesia"
+  }
+ ],
+ "look": {
+  "css": "sarawak",
+  "kit": "sarawak",
+  "placeIcons": true,
+  "sound": "audio/",
+  "sub": "sarawak/",
+  "own": [
+   "bloom",
+   "burst",
+   "call",
+   "chomp",
+   "crumble",
+   "flap",
+   "gong",
+   "hoo",
+   "horn",
+   "keys",
+   "knock",
+   "land",
+   "m-crime",
+   "m-fly",
+   "m-sarawak",
+   "m-win",
+   "ooh",
+   "paddle",
+   "peg",
+   "river",
+   "ruffle",
+   "rumble",
+   "sape",
+   "sapenote",
+   "slide",
+   "step",
+   "vine"
+  ],
+  "models": "models/",
+  "surfaces": "tex/",
+  "tunes": {
+   "table": {
+    "file": "m-sarawak",
+    "loop": 62.60868480725624
+   },
+   "heist": {
+    "file": "m-crime",
+    "loop": 20.86954648526077
+   },
+   "win": {
+    "file": "m-win",
+    "from": 0
+   },
+   "fly": {
+    "file": "m-fly",
+    "from": 0
+   }
+  }
+ },
+ "cities": [
+  {
+   "name": "Northern Highlands",
+   "hex": "#8E99A6",
+   "house": 50
+  },
+  {
+   "name": "Mulu",
+   "hex": "#4F9A4A",
+   "house": 60
+  },
+  {
+   "name": "Miri and Niah",
+   "hex": "#F07A63",
+   "house": 100
+  },
+  {
+   "name": "Central Coast",
+   "hex": "#F0962A",
+   "house": 110
+  },
+  {
+   "name": "Rajang River",
+   "hex": "#A47FD0",
+   "house": 150
+  },
+  {
+   "name": "Batang Lupar",
+   "hex": "#4FB6DC",
+   "house": 160
+  },
+  {
+   "name": "Wild Kuching",
+   "hex": "#E0467F",
+   "house": 200
+  },
+  {
+   "name": "Kuching",
+   "hex": "#D6A62C",
+   "house": 210
+  }
+ ],
+ "spaces": [
+  {
+   "name": "Start",
+   "type": "start"
+  },
+  {
+   "name": "Lawas",
+   "type": "plot",
+   "price": 70,
+   "city": 0,
+   "rent": [ 5, 30, 70, 160, 210, 260
+   ],
+   "lon": 115.4,
+   "lat": 4.86
+  },
+  {
+   "name": "Ba’kelalan",
+   "type": "plot",
+   "price": 70,
+   "city": 0,
+   "rent": [ 5, 30, 70, 160, 210, 260
+   ],
+   "lon": 115.62,
+   "lat": 3.98
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Bario",
+   "type": "plot",
+   "price": 80,
+   "city": 0,
+   "rent": [ 7, 40, 100, 220, 290, 360
+   ],
+   "lon": 115.47,
+   "lat": 3.74
+  },
+  {
+   "name": "Highland Plane",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "The Pinnacles",
+   "type": "plot",
+   "price": 110,
+   "city": 1,
+   "rent": [ 9, 50, 130, 290, 380, 470
+   ],
+   "lon": 114.9,
+   "lat": 4.13
+  },
+  {
+   "name": "Clearwater Cave",
+   "type": "plot",
+   "price": 110,
+   "city": 1,
+   "rent": [ 9, 50, 130, 290, 380, 470
+   ],
+   "lon": 114.82,
+   "lat": 4.07
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Deer Cave",
+   "type": "plot",
+   "price": 130,
+   "city": 1,
+   "rent": [ 11, 60, 150, 350, 460, 570
+   ],
+   "lon": 114.81,
+   "lat": 4.02
+  },
+  {
+   "name": "Jail",
+   "type": "jail"
+  },
+  {
+   "name": "Canada Hill",
+   "type": "plot",
+   "price": 150,
+   "city": 2,
+   "rent": [ 13, 70, 180, 420, 550, 680
+   ],
+   "lon": 114,
+   "lat": 4.39
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Gas Plant",
+   "type": "utility",
+   "price": 160
+  },
+  {
+   "name": "Niah Caves",
+   "type": "plot",
+   "price": 170,
+   "city": 2,
+   "rent": [ 15, 80, 210, 480, 630, 780
+   ],
+   "lon": 113.77,
+   "lat": 3.81
+  },
+  {
+   "name": "Pan Borneo Highway",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Tanjung Batu",
+   "type": "plot",
+   "price": 190,
+   "city": 3,
+   "rent": [ 16, 80, 220, 510, 670, 830
+   ],
+   "lon": 113.05,
+   "lat": 3.2
+  },
+  {
+   "name": "Mukah",
+   "type": "plot",
+   "price": 190,
+   "city": 3,
+   "rent": [ 16, 80, 220, 510, 670, 830
+   ],
+   "lon": 112.09,
+   "lat": 2.89
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Kampung Tellian",
+   "type": "plot",
+   "price": 210,
+   "city": 3,
+   "rent": [ 18, 90, 250, 580, 760, 940
+   ],
+   "lon": 112.13,
+   "lat": 2.86
+  },
+  {
+   "name": "The Ruai",
+   "type": "safe"
+  },
+  {
+   "name": "Sibu Market",
+   "type": "plot",
+   "price": 230,
+   "city": 4,
+   "rent": [ 20, 100, 280, 640, 840, 1040
+   ],
+   "lon": 111.83,
+   "lat": 2.29
+  },
+  {
+   "name": "Kapit",
+   "type": "plot",
+   "price": 230,
+   "city": 4,
+   "rent": [ 20, 100, 280, 640, 840, 1040
+   ],
+   "lon": 112.93,
+   "lat": 2.02
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Fort Sylvia",
+   "type": "plot",
+   "price": 250,
+   "city": 4,
+   "rent": [ 22, 110, 310, 700, 920, 1140
+   ],
+   "lon": 112.94,
+   "lat": 2.02
+  },
+  {
+   "name": "Rajang Express Boat",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Simanggang",
+   "type": "plot",
+   "price": 270,
+   "city": 5,
+   "rent": [ 24, 120, 340, 770, 1010, 1250
+   ],
+   "lon": 111.46,
+   "lat": 1.24
+  },
+  {
+   "name": "Hydro Dam",
+   "type": "utility",
+   "price": 160
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Batang Ai",
+   "type": "plot",
+   "price": 290,
+   "city": 5,
+   "rent": [ 26, 130, 360, 830, 1090, 1350
+   ],
+   "lon": 111.9,
+   "lat": 1.15
+  },
+  {
+   "name": "Busted!",
+   "type": "busted"
+  },
+  {
+   "name": "Semenggoh",
+   "type": "plot",
+   "price": 310,
+   "city": 6,
+   "rent": [ 28, 140, 390, 900, 1180, 1460
+   ],
+   "lon": 110.32,
+   "lat": 1.4
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Bako",
+   "type": "plot",
+   "price": 310,
+   "city": 6,
+   "rent": [ 28, 140, 390, 900, 1180, 1460
+   ],
+   "lon": 110.45,
+   "lat": 1.72
+  },
+  {
+   "name": "Santubong",
+   "type": "plot",
+   "price": 330,
+   "city": 6,
+   "rent": [ 30, 150, 420, 960, 1260, 1560
+   ],
+   "lon": 110.33,
+   "lat": 1.73
+  },
+  {
+   "name": "Kuching Sampan",
+   "type": "transport",
+   "price": 200
+  },
+  {
+   "name": "Carpenter Street",
+   "type": "plot",
+   "price": 370,
+   "city": 7,
+   "rent": [ 36, 180, 500, 1150, 1510, 1870
+   ],
+   "lon": 110.345,
+   "lat": 1.558
+  },
+  {
+   "name": "Darul Hana Bridge",
+   "type": "plot",
+   "price": 370,
+   "city": 7,
+   "rent": [ 36, 180, 500, 1150, 1510, 1870
+   ],
+   "lon": 110.347,
+   "lat": 1.561
+  },
+  {
+   "name": "Make or Break",
+   "type": "card"
+  },
+  {
+   "name": "Kuching Waterfront",
+   "type": "plot",
+   "price": 420,
+   "city": 7,
+   "rent": [ 44, 220, 620, 1410, 1850, 2290
+   ],
+   "lon": 110.345,
+   "lat": 1.56
+  }
+ ],
+ "cards": [
+  {
+   "id": "pickpocket",
+   "name": "Pickpocket",
+   "type": "crime",
+   "text": "Steal RM150 from one player.",
+   "rarity": "Common",
+   "pic": "wallet",
+   "copies": 7,
+   "do": [
+    "cash", 150
+   ]
+  },
+  {
+   "id": "dog",
+   "name": "Guard dog",
+   "type": "protection",
+   "text": "Blocks one crime against you, with no roll.",
+   "rarity": "Common",
+   "pic": "dog",
+   "copies": 6,
+   "do": [
+    "block"
+   ]
+  },
+  {
+   "id": "scam",
+   "name": "Rent scam",
+   "type": "crime",
+   "text": "Take the next rent that one player earns.",
+   "rarity": "Common",
+   "pic": "case",
+   "copies": 6,
+   "do": [
+    "rent"
+   ]
+  },
+  {
+   "id": "thief",
+   "name": "Card thief",
+   "type": "crime",
+   "text": "Take one random secret card from a player.",
+   "rarity": "Common",
+   "pic": "cards",
+   "copies": 5,
+   "do": [
+    "card"
+   ]
+  },
+  {
+   "id": "frame",
+   "name": "Frame-up",
+   "type": "crime",
+   "text": "Send another player to jail.",
+   "rarity": "Uncommon",
+   "pic": "cuffs",
+   "copies": 4,
+   "do": [
+    "jail"
+   ]
+  },
+  {
+   "id": "heist",
+   "name": "House heist",
+   "type": "crime",
+   "text": "Steal one Rumah.",
+   "rarity": "Uncommon",
+   "pic": "house",
+   "copies": 4,
+   "do": [
+    "house"
+   ]
+  },
+  {
+   "id": "insurance",
+   "name": "Insurance",
+   "type": "protection",
+   "text": "The bank pays you the value of what was stolen.",
+   "rarity": "Uncommon",
+   "pic": "shield",
+   "copies": 4,
+   "do": [
+    "repay"
+   ]
+  },
+  {
+   "id": "bill",
+   "name": "Laksa for breakfast",
+   "type": "event",
+   "text": "Pay RM50.",
+   "rarity": "Common",
+   "pic": "laksa",
+   "copies": 5,
+   "do": [
+    "bank", -50
+   ]
+  },
+  {
+   "id": "lucky",
+   "name": "Good pepper harvest",
+   "type": "event",
+   "text": "Collect RM100.",
+   "rarity": "Common",
+   "pic": "pepper",
+   "copies": 5,
+   "do": [
+    "bank", 100
+   ]
+  },
+  {
+   "id": "arson",
+   "name": "Termites",
+   "type": "crime",
+   "text": "One Rumah falls to sawdust, and nobody gets it.",
+   "rarity": "Uncommon",
+   "pic": "termite",
+   "copies": 4,
+   "do": [
+    "burn"
+   ]
+  },
+  {
+   "id": "hack",
+   "name": "Bank hack",
+   "type": "crime",
+   "text": "Steal RM100 from every other player.",
+   "rarity": "Rare",
+   "pic": "laptop",
+   "copies": 2,
+   "do": [
+    "cashall", 100
+   ]
+  },
+  {
+   "id": "grab",
+   "name": "Monkey Business",
+   "type": "crime",
+   "text": "Take a landmark that has no Rumah on it.",
+   "rarity": "Rare",
+   "pic": "macaque",
+   "copies": 2,
+   "do": [
+    "land"
+   ]
+  },
+  {
+   "id": "detective",
+   "name": "Detective",
+   "type": "protection",
+   "text": "Take back what was stolen, and the thief goes to jail.",
+   "rarity": "Rare",
+   "pic": "lens",
+   "copies": 3,
+   "do": [
+    "undo"
+   ]
+  },
+  {
+   "id": "fresh",
+   "name": "Balik kampung",
+   "type": "event",
+   "text": "Go back to Start and collect RM200.",
+   "rarity": "Rare",
+   "pic": "Kampung Tellian",
+   "copies": 3,
+   "do": [
+    "go", 0
+   ]
+  },
+  {
+   "id": "repairs",
+   "name": "Monsoon repairs",
+   "type": "event",
+   "text": "Pay RM25 for each of your Rumah.",
+   "rarity": "Rare",
+   "pic": "rain",
+   "copies": 2,
+   "do": [
+    "perhouse", 25
+   ]
+  },
+  {
+   "id": "caught",
+   "name": "Caught out",
+   "type": "event",
+   "text": "Go straight to jail.",
+   "rarity": "Rare",
+   "pic": "siren",
+   "copies": 2,
+   "do": [
+    "arrest"
+   ]
+  },
+  {
+   "id": "ride",
+   "name": "Quick ride",
+   "type": "event",
+   "text": "Go on to the next transport space.",
+   "rarity": "Rare",
+   "pic": "Rajang Express Boat",
+   "copies": 3,
+   "do": [
+    "next",
+    "transport"
+   ]
+  },
+  {
+   "id": "lawyer",
+   "name": "Good lawyer",
+   "type": "keep",
+   "text": "Gets you out of jail free, keep it until you need it.",
+   "rarity": "Rare",
+   "pic": "scales",
+   "copies": 2,
+   "do": [
+    "free"
+   ]
+  },
+  {
+   "id": "invite1",
+   "name": "Invitation to Kuching Waterfront",
+   "type": "event",
+   "text": "Go straight there. Collect RM200 if you pass Start.",
+   "rarity": "Rare",
+   "pic": "Kuching Waterfront",
+   "copies": 1,
+   "do": [
+    "go", 39
+   ]
+  },
+  {
+   "id": "invite2",
+   "name": "Invitation to Sibu Market",
+   "type": "event",
+   "text": "Go straight there. Collect RM200 if you pass Start.",
+   "rarity": "Rare",
+   "pic": "Sibu Market",
+   "copies": 1,
+   "do": [
+    "go", 21
+   ]
+  },
+  {
+   "id": "wrong",
+   "name": "Wrong river",
+   "type": "event",
+   "text": "Go back 3 spaces.",
+   "rarity": "Rare",
+   "pic": "wrong",
+   "copies": 3,
+   "do": [
+    "back", 3
+   ]
+  },
+  {
+   "id": "birthday",
+   "name": "Open house",
+   "type": "event",
+   "text": "Every player gives you RM30.",
+   "rarity": "Rare",
+   "pic": "door",
+   "copies": 3,
+   "do": [
+    "each", 30
+   ]
+  },
+  {
+   "id": "treat",
+   "name": "Kolo mee for everyone",
+   "type": "event",
+   "text": "Give every player RM30.",
+   "rarity": "Rare",
+   "pic": "kolo",
+   "copies": 3,
+   "do": [
+    "each", -30
+   ]
+  },
+  {
+   "id": "jackpot",
+   "name": "Struck oil!",
+   "type": "event",
+   "text": "Collect RM400.",
+   "rarity": "Legendary",
+   "pic": "Canada Hill",
+   "copies": 1,
+   "do": [
+    "bank", 400
+   ]
+  },
+  {
+   "id": "raid",
+   "name": "Tax raid",
+   "type": "event",
+   "text": "Lose a quarter of your cash.",
+   "rarity": "Legendary",
+   "pic": "briefcase",
+   "copies": 1,
+   "do": [
+    "share", 0.25
+   ]
+  }
+ ],
+ "words": "sarawak"
+}

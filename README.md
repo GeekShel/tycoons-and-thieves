@@ -1,6 +1,6 @@
 # Tycoons & Thieves
 
-Buy it. Build it. Steal it. A property board game with crime cards for 2 to 6 players: roll, buy streets in made-up cities, build houses, trade, bid, and rob each other with secret cards. Computer players fill the empty seats.
+Buy it. Build it. Steal it. A property board game with crime cards for 2 to 6 players: roll, buy land, build, trade, bid, and rob each other with secret cards. Choose the board at New game: the **City board**, with made-up cities, or **Sarawak**, with its landmarks, animals, longboats and longhouses. The rules and prices are the same on both. Computer players fill the empty seats.
 
 Created by ShelGeek. Free to play, no account, no ads, and nothing is sent anywhere: games are saved on the phones that play them.
 
@@ -11,7 +11,7 @@ Open the page in Chrome on a phone and wait until the title says "Opens without 
 - **On several phones:** put them all on the same Wi-Fi, or on one phone's hotspot. It needs no internet. One phone taps New game, On several phones. The others tap Join a game. Each pair of phones scans one code each.
 - **On Android 17 or newer** a browser needs the Nearby devices permission to reach other phones. If the phone looks blocked, the game shows an **Allow** button that makes Chrome ask for it. If no question comes up: Settings, Apps, Chrome, Permissions, Nearby devices, Allow. Then close the game fully and open it again.
 - **On an iPhone or iPad** use Safari.
-- **With the board on a TV:** open this page once in the TV's own browser, with internet, and keep it as a bookmark. It saves itself there. With several phones, the host taps "Show the board on a TV" and scans the code on the TV. The TV then shows the board, the dice, the crime scenes, everybody's cash and plays the sound, and each phone shows its own player's money, property, secret cards and buttons. `?tv` after the address makes any browser the board, and `?phone` makes a TV's browser play like a phone. A phone can still open the whole board with "See the flat board".
+- **With the board on a TV:** open this page once in the TV's own browser, with internet, and keep it as a bookmark. It saves itself there. With several phones, the host taps "Show the board on a TV" and scans the code on the TV. The TV then shows the board that the host chose, the dice, the crime scenes, everybody's cash and plays the sound, and each phone shows its own player's money, property, secret cards and buttons. `?tv` after the address makes any browser the board, and `?phone` makes a TV's browser play like a phone. A phone can still open the whole board with "See the flat board".
 
 ## How several phones play together
 The phones talk to each other directly (WebRTC), with no server. One phone hosts and runs the rules. After every move it sends each phone what that player may see, and a copy of the save. If the host's phone goes away, another one takes over.
@@ -24,10 +24,10 @@ A TV has no seat, no copy of the save and no secret cards, and never hosts. It h
 Plain JavaScript modules and three.js. There is no build step: any web server that serves this folder over https runs the game.
 
 - `js/rules.js`: every rule, no drawing. `js/computer.js`: the computer players. `js/table.js`: replays what happened and asks the players.
-- `js/three/`: the 3D board. `js/board.js`: a flat board for phones without 3D.
+- `js/three/`: the 3D board, with the flight over it before a game (`fly.js`). `js/three/sarawak/`: what the Sarawak board has of its own, from its map to its animals. `js/board.js`: a flat board for phones without 3D.
 - `js/net/`: linked play. `room.js` is the shared game, `link.js` and `mesh.js` the links, `vault.js` the split saves, `play.js` and `qr.js` the screens and codes, `near.js` the Nearby devices check and question.
 - `js/intro/`: the ShelGeek intro when the game opens. It runs by itself over the game while that loads.
-- `theme/made-up-cities-40.json`: places, prices, cards and pieces. `theme/made-up-cities.json` is the first board, of 36 spaces, kept so that games begun on it can be finished.
+- `theme/made-up-cities-40.json`, `theme/sarawak.json`: places, prices, cards and pieces. `js/lang.js`: the words of each board. `theme/made-up-cities.json` is the first board, of 36 spaces, kept so that games begun on it can be finished.
 - `sw.js`: keeps the whole game on the phone for playing offline.
 
 ## Making a new version

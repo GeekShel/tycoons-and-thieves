@@ -1,19 +1,19 @@
 // The flat board. It only draws what it is told; the 3D board of step 3 can take its place with the same calls.
-import { h, $, num } from './kit.js'; import { pic } from './pics.js';
-export const COL = { jet: '#c3202e', yacht: '#1d4fb4', van: '#c9760a', skyscraper: '#0d8a78', safe: '#1c7a3b', mask: '#8146cf' };
+import { h, $ } from './kit.js'; import { pic } from './pics.js'; import { lang } from './lang.js';
+export const COL = { jet: '#c3202e', yacht: '#1d4fb4', van: '#c9760a', skyscraper: '#0d8a78', safe: '#1c7a3b', mask: '#8146cf', raff: '#c3202e', bird: '#1d4fb4', orang: '#c9760a', boat: '#0d8a78', croc: '#1c7a3b', sape: '#8146cf' };
 // n: spaces from corner to corner (9 or 10). Column and row of a space; clockwise from the bottom left
 const at = (i, n) => { const k = i % n; return [[1, n + 1 - k], [1 + k, 1], [n + 1, 1 + k], [n + 1 - k, n + 1]][i / n | 0] };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export class Board {
   constructor(T, root, onTap) {
-    this.T = T; this.root = root; this.cells = []; this.tok = [];
+    const W = lang(T), own = T.look.placeIcons; this.T = T; this.root = root; this.cells = []; this.tok = [];
     const n = this.n = T.spaces.length / 4; this.bd = h('div', { className: 'bd' + (n > 9 ? ' n9' : ''), style: { '--n': n - 1 } }); T.spaces.forEach((x, i) => {
       const [c, r] = at(i, n), side = i / n | 0, corner = i % n === 0, ct = T.cities[x.city];
-      const cell = h('button', { type: 'button', className: `c s${side} ${corner ? 'corner' : x.type}`, style: { 'grid-column': c, 'grid-row': r, ...(ct && { '--city': ct.hex }) }, 'aria-label': x.name + (x.price ? ', ' + x.price : ''), on: () => onTap(i) });
+      const cell = h('button', { type: 'button', className: `c s${side} ${corner ? 'corner' : x.type}`, style: { 'grid-column': c, 'grid-row': r, ...(ct && { '--city': ct.hex }) }, 'aria-label': x.name + (x.price ? ', ' + W.n(x.price) : ''), on: () => onTap(i) });
       const im = (n, col = '#2a2018') => h('img', { src: pic(n, col), alt: '' });
-      if (corner) cell.append(im({ start: 'Start', jail: 'cuffs', safe: 'safehouse', busted: 'siren' }[x.type], x.type === 'busted' ? '#b91c33' : x.type === 'safe' ? '#0f6d55' : '#2a2018'), h('b', {}, { start: 'Start', jail: 'Jail', safe: 'Safe', busted: 'Busted!' }[x.type]));
+      if (corner) cell.append(im({ start: 'Start', jail: 'cuffs', safe: own ? 'ruai' : 'safehouse', busted: 'siren' }[x.type], x.type === 'busted' ? '#b91c33' : x.type === 'safe' ? '#0f6d55' : '#2a2018'), h('b', {}, { start: 'Start', jail: W.jail, safe: W.safe, busted: 'Busted!' }[x.type]));
       else if (x.type === 'card') cell.append(im('crown', '#ffd27a'), h('u', {}, T.deck));
-      else { cell.append(h('div', { className: 'in' }, im(ct ? ct.name : x.name), h('u', {}, x.name), h('b', {}, num(x.price)))); if (ct) cell.append(h('div', { className: 'band' })) }
+      else { cell.append(h('div', { className: 'in' }, im(ct && !own ? ct.name : x.name), h('u', {}, x.name), h('b', {}, W.m(x.price)))); if (ct) cell.append(h('div', { className: 'band' })) }
       this.cells.push(cell); this.bd.append(cell);
     });
     this.mid = h('div', { className: 'mid' }); this.bd.append(this.mid); root.replaceChildren(this.bd);

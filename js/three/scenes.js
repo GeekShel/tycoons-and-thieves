@@ -1,13 +1,13 @@
 // Every scene of the game. Each one starts from the board as it stands, plays, and is then tidied away; the board itself is set by sync().
 // A scene is staged around a place on the board: fr() gives a frame whose +x runs along that side and whose +z points off the board.
 import {T,G,cam,model} from './gfx.js';
-import {at,B,SIDE} from './board.js';
+import {at,B,SIDE,PL} from './board.js';
 import {Scene,E,lerp,clamp,span} from './time.js';
 import * as F from './fx.js';
 import {snd} from '../sound.js';
 import {F1} from '../pics.js';
 import {P,lane} from './pieces.js';
-import {O,X,A,HS,HOT,PIN,covers as COV,prop,newHouse,moved,spot,houses,owner,pinAt,setFace,term,dice,dieFace,DS,cell} from './world.js';
+import {O,X,A,HS,HOT,PIN,covers as COV,prop,newHouse,moved,spot,houses,owner,pinAt,setFace,term,dice,dieFace,DS,cell,money} from './world.js';
 const PI=Math.PI,D90=PI/2,rnd=F.rnd,fx=(n,o)=>snd.fx(n,o);
 const LAND=4.12; // half the green leather
 // ---------- frames ----------
@@ -25,17 +25,16 @@ const see=(s,t,d,p,r,pitch,y)=>s.cam(t,d,{x:p.x,y:y??p.y,z:p.z,r,pitch,yaw:0});
 // both places in one picture
 const pair=(a,b)=>{const x=(a.x+b.x)/2,z=(a.z+b.z)/2,d=Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z)*.9)/2;return{x:x*.97,z:z*.95,r:Math.min(6.4,Math.max(1.35,d+1.0))}};
 const top=p=>({x:p.x,y:.3,z:p.z});
-export const BANK={x:0,y:.5,z:-1.9};
 // ---------- dice ----------
 const Y=new T.Vector3(0,1,0),q1=new T.Quaternion(),e1=new T.Matrix4();
 const lift=d=>{const m=e1.makeRotationFromQuaternion(d.quaternion).elements,a=[Math.abs(m[1]),Math.abs(m[5]),Math.abs(m[9])];return DS*(a[0]+a[1]+a[2])-.045*(a[0]+a[1]+a[2]-1)};
-export function roll(s,t,vals,o={}){const cx=o.x??0,cz=o.z??2.42;s.do(t,()=>dice.forEach((d,i)=>{d.visible=true;d.v=vals[i]}));dice.forEach((d,i)=>{const yaw=rnd(-.5,.5)+(i?.5:-.2),qf=dieFace(vals[i],yaw),ax=new T.Vector3(rnd(-1,-.5),rnd(-.4,.4),rnd(.6,1)).normalize(),R=rnd(12,15),x1=cx+(i?.36:-.30)+rnd(-.08,.08),z1=cz+(i?.20:-.12)+rnd(-.08,.08),x0=cx+2.0+i*.3,z0=cz+1.3-i*.5,D=1.15+i*.12,T0=[0,.30,.58,.79,.92,1],HH=[0,.55,.26,.10,.03];
+export function roll(s,t,vals,o={}){const cx=o.x??PL.DICE.x,cz=o.z??PL.DICE.z;s.do(t,()=>dice.forEach((d,i)=>{d.visible=true;d.v=vals[i]}));dice.forEach((d,i)=>{const yaw=rnd(-.5,.5)+(i?.5:-.2),qf=dieFace(vals[i],yaw),ax=new T.Vector3(rnd(-1,-.5),rnd(-.4,.4),rnd(.6,1)).normalize(),R=rnd(12,15),x1=cx+(i?.36:-.30)+rnd(-.08,.08),z1=cz+(i?.20:-.12)+rnd(-.08,.08),x0=cx+2.0+i*.3,z0=cz+1.3-i*.5,D=1.15+i*.12,T0=[0,.30,.58,.79,.92,1],HH=[0,.55,.26,.10,.03];
     s.at(t,D,(_,k)=>{const e=1-(1-k)**1.9;d.position.x=lerp(x0,x1,e);d.position.z=lerp(z0,z1,e);let j=0;while(j<4&&k>T0[j+1])j++;const f=clamp((k-T0[j])/(T0[j+1]-T0[j]));const y=j===0?1.05*(1-f*f):HH[j]*4*f*(1-f);d.quaternion.copy(q1.setFromAxisAngle(ax,R*(1-k)**1.7)).multiply(qf);d.position.y=lift(d)+y-.012});
     T0.slice(1,5).forEach((q,j)=>s.snd(t+q*D,()=>fx('dice'+(1+(i+j)%3),{v:[.8,.55,.35,.2][j],rate:rnd(.92,1.1)})))});return t+1.3}
 // a card that is still up goes to the used pile
-export function cardDown(s){const c=X.cards[0];if(!c.visible)return;const a={...c.position},r0=c.scale.x;s.at(0,.3,k=>{c.position.set(lerp(a.x,2.75,k),lerp(a.y,.1,k),lerp(a.z,1.82,k));c.scale.setScalar(Math.max(.001,r0*(1-k)))},E.in);s.do(.3,()=>{c.visible=false;setFace(c,null)})}
-const DICECAM={x:.02,y:.1,z:2.4,r:1.4,pitch:46,yaw:0};
-export function throwDice(d,o={}){const s=new Scene();if(o.stop)cardDown(s);s.cam(0,.45,DICECAM);const e=roll(s,.15,d);
+export function cardDown(s){const c=X.cards[0];if(!c.visible)return;const a={...c.position},r0=c.scale.x;s.at(0,.3,k=>{c.position.set(lerp(a.x,PL.USED.x,k),lerp(a.y,.1,k),lerp(a.z,PL.USED.z,k));c.scale.setScalar(Math.max(.001,r0*(1-k)))},E.in);s.do(.3,()=>{c.visible=false;setFace(c,null)})}
+const diceCam=()=>({x:PL.DICE.x+.02,y:.1,z:PL.DICE.z-.02,r:1.4,pitch:46,yaw:0});
+export function throwDice(d,o={}){const s=new Scene();if(o.stop)cardDown(s);s.cam(0,.45,diceCam());const e=roll(s,.15,d);
   if(o.stop){if(d[0]===d[1])s.snd(e+.02,()=>{fx('caught',{v:.7});for(const q of dice)F.flash(q.position.x,.35,q.position.z,[2.4,.4,.3],.9,.45,.8)})}
   else if(d[0]===d[1])s.snd(e+.02,()=>{fx('chime',{v:.45});for(const q of dice)F.sparks(q.position.x,.35,q.position.z,14,[2,1.5,.6],.8,{g:.6})});
   return s.hold(e+(o.stop?.85:.35))}
@@ -47,11 +46,11 @@ export function pay(s,t,a,b,n,o={}){const N=Math.min(12,2+Math.ceil(n/45)),M=Mat
 const shake=(s,p,t,d=.7,a=.06)=>s.at(t,d,(_,k)=>{p.roll=a*Math.sin(k*22)*(1-k);p.put()});
 export function transfer(p,q,n,o={}){const s=new Scene(),a=top(p),b=top(q),c=pair(a,b);s.cam(0,.5,{...c,y:.25,pitch:c.r<2.4?34:46,yaw:0});const far=Math.hypot(a.x-b.x,a.z-b.z),e=pay(s,.4,a,b,n,{h:.7+far*.14,s:1.35+c.r*.16,d:.7+far*.03});shake(s,q,e-.45);return s.hold(e+(o.end??.35))}
 let plus=null;function amount(s,t,p,n){if(!plus){const c=document.createElement('canvas');c.width=512;c.height=200;plus=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,toneMapped:false}));plus.material.map.colorSpace=T.SRGBColorSpace;plus.renderOrder=9;plus.c=c;plus.visible=false;G.scene.add(plus)}
-  s.do(t,()=>{const g=plus.c.getContext('2d');g.clearRect(0,0,512,200);g.font=`170px ${F1}`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=22;g.strokeStyle='#0c1714';g.strokeText('+'+n,256,106,470);g.fillStyle='#ffd27a';g.fillText('+'+n,256,106,470);plus.material.map.needsUpdate=true;plus.visible=true});s.at(t,.35,k=>{plus.scale.set(1.5*k+.01,.586*k+.01,1);plus.position.set(p.x,1.0+.35*k,p.z)},E.back);s.at(t+1.5,.3,k=>{plus.material.opacity=1-k;if(k===1){plus.visible=false;plus.material.opacity=1}})}
+  s.do(t,()=>{const g=plus.c.getContext('2d');g.clearRect(0,0,512,200);g.font=`170px ${F1}`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=22;g.strokeStyle='#0c1714';g.strokeText('+'+money(n),256,106,470);g.fillStyle='#ffd27a';g.fillText('+'+money(n),256,106,470);plus.material.map.needsUpdate=true;plus.visible=true});s.at(t,.35,k=>{plus.scale.set(1.5*k+.01,.586*k+.01,1);plus.position.set(p.x,1.0+.35*k,p.z)},E.back);s.at(t+1.5,.3,k=>{plus.material.opacity=1-k;if(k===1){plus.visible=false;plus.material.opacity=1}})}
 export function fromBank(p,n,o={}){const s=new Scene(),b=top(p),a={x:b.x,y:3,z:b.z-1.2};if(o.look)s.cam(0,.45,{x:p.x*.95,y:.2,z:p.z*.9,r:1.6,pitch:36,yaw:0});const t=o.look?.35:.05,N=Math.min(14,3+Math.ceil(n/30));for(let i=0;i<N;i++)s.snd(t+i*.07,()=>{F.fly(i%3?'coin':'note',{x:a.x+rnd(-.5,.5),y:a.y,z:a.z},b,{d:.7,h:.1,s:1.3});if(i%2)fx('coin',{v:.3,rate:rnd(.95,1.2)})});s.snd(t,()=>fx('cash',{v:.45}));if(n>=300)s.snd(t+.6,()=>{fx('chime',{v:.55});F.sparks(b.x,.6,b.z,46,[2,1.5,.6],1.5)});if(o.big)amount(s,t+.45,b,n);return s.hold(o.big?t+2.3:t+.7+N*.07+(o.end??.15))}
-export function toBank(p,n,o={}){const s=new Scene(),a=top(p);const e=pay(s,.05,a,BANK,n,{h:1.1,d:.85});return s.hold(o.short?.45:e)}
+export function toBank(p,n,o={}){const s=new Scene(),a=top(p);const e=pay(s,.05,a,PL.BANK,n,{h:1.1,d:.85});return s.hold(o.short?.45:e)}
 // ---------- land ----------
-export function buy(i,p,name,price){const s=new Scene(),a=at(i),f={x:a.bx,z:a.bz};const b=pinAt(i);s.cam(0,.4,{x:(a.x+b.x)/2,y:.2,z:(a.z+b.z)/2-.05,r:1.5,pitch:a.side===3?36:42,yaw:0});for(let k=0;k<6;k++)s.snd(.25+k*.09,()=>F.fly('note',top(p),BANK,{d:.95,h:1.0,s:1.5}));s.snd(.25,()=>fx('cash',{v:.6}));
+export function buy(i,p,name,price){const s=new Scene(),a=at(i),f={x:a.bx,z:a.bz};const b=pinAt(i);s.cam(0,.4,{x:(a.x+b.x)/2,y:.2,z:(a.z+b.z)/2-.05,r:1.5,pitch:a.side===3?36:42,yaw:0});for(let k=0;k<6;k++)s.snd(.25+k*.09,()=>F.fly('note',top(p),PL.BANK,{d:.95,h:1.0,s:1.5}));s.snd(.25,()=>fx('cash',{v:.6}));
   const g=prop('sign',{uniq:'s'}),q=a.side%2?{x:a.x+.25,z:a.bz+.10}:{x:a.bx,z:a.z+.22};g.visible=false;s.at(.8,.45,k=>{g.visible=true;g.scale.setScalar(1.5);g.position.set(q.x,1.6*(1-k),q.z)},E.bounce);s.snd(.95,()=>{fx('thud',{v:.7});F.dust(q.x,q.z,14,.8)});
   let pin;s.do(1.35,()=>{pin=owner(i,name)});s.at(1.35,.3,k=>{pin.position.y=.7*(1-k)},E.in);s.snd(1.6,()=>{fx('pin',{v:.6});F.light(i,'#ffc45a',.7)});s.at(2.1,.25,k=>{g.scale.setScalar(Math.max(.001,1.5*(1-k)))},E.in);return s.hold(2.35)}
 export function newOwner(i,name,o={}){const s=new Scene(),t=o.look?.4:.05;if(o.look)s.cam(0,.45,{x:at(i).x*.95,y:.1,z:at(i).z*.9,r:1.6,pitch:42,yaw:0});let pin=PIN[i];if(pin){const p0=pin;s.at(t,.25,k=>{p0.position.y=.8*k;p0.scale.setScalar(Math.max(.001,1-k))},E.in)}let np;if(name){s.do(t+.25,()=>{np=owner(i,name)});s.at(t+.25,.25,k=>{np.position.y=.7*(1-k)},E.in);s.snd(t+.48,()=>{fx('pin',{v:.55});F.light(i,'#ffc45a',.6)})}return s.hold(t+.6)}
@@ -60,21 +59,20 @@ export function mortgage(i,on,c){const s=new Scene();if(on)s.at(0,.3,k=>{c.posit
 export function city(L,col){const s=new Scene(),a=at(L[0]),b=at(L.at(-1)),c=pair(a,b);s.cam(0,.45,{x:c.x*.97,z:c.z*.92,y:.1,r:Math.max(1.9,c.r+.3),pitch:44,yaw:0});L.forEach((i,k)=>s.snd(.35+k*.18,()=>{F.light(i,col,1,1.3);fx('chime',{v:.4,rate:.9+k*.12});const p=at(i);F.sparks(p.bx,.35,p.bz,20,[2,1.5,.6],1)}));return s.hold(1.25+L.length*.18)}
 // one more house; the fifth makes way for a hotel
 export function build(i,n,o={}){const s=new Scene(),a=at(i),t=.4;s.cam(0,.4,{x:a.bx*.98,y:.22,z:a.bz+(a.side===1?.1:.16),r:1.1,pitch:a.side===1?40:32,yaw:0});
-  if(n<5){const old=(HS[i]||[]).slice(),h={};old.forEach((q,k)=>{const x0=q.position.x,z0=q.position.z,p=spot(i,k,n);s.at(.2,.3,e=>{q.position.x=lerp(x0,p.x,e);q.position.z=lerp(z0,p.z,e);moved()},E.io)});const p=spot(i,n-1,n);s.do(t,()=>{const q=h.o=newHouse();q.tmp=1;q.position.set(p.x,-.3,p.z);q.rotation.y=p.r});
+  if(n<5){const old=(HS[i]||[]).slice(),h={};old.forEach((q,k)=>{const x0=q.position.x,z0=q.position.z,s0=q.scale.x,p=spot(i,k,n);s.at(.2,.3,e=>{q.position.x=lerp(x0,p.x,e);q.position.z=lerp(z0,p.z,e);q.scale.setScalar(lerp(s0,p.s,e));moved()},E.io)});const p=spot(i,n-1,n);s.do(t,()=>{const q=h.o=newHouse();q.tmp=1;q.position.set(p.x,-.3,p.z);q.rotation.y=p.r;q.scale.setScalar(p.s)});
     if(o.drop){s.at(t,.5,k=>{h.o.position.y=1.5*(1-k);moved()},E.bounce);s.snd(t+.18,()=>{fx('thud',{v:.7});F.dust(p.x,p.z,18,1);fx('chime',{v:.35})})}
-    else{s.at(t,.42,k=>{h.o.position.y=-.30*(1-k);h.o.scale.set(1,Math.max(.05,.55+.45*k),1);moved()},E.back);s.snd(t+.02,()=>{fx('build',{v:.55,rate:1+n*.05});F.dust(p.x,p.z,12,.8)})}return s.hold(t+.7)}
+    else{s.at(t,.42,k=>{h.o.position.y=-.30*(1-k);h.o.scale.set(p.s,p.s*Math.max(.05,.55+.45*k),p.s);moved()},E.back);s.snd(t+.02,()=>{fx('build',{v:.55,rate:1+n*.05});F.dust(p.x,p.z,12,.8)})}return s.hold(t+.7)}
   const L=(HS[i]||[]).slice();let h;s.at(.35,.4,k=>{L.forEach(q=>{q.position.y=-.34*k});moved()},E.in);s.do(.65,()=>{houses(i,5);h=HOT[i];h.position.y=-.75});s.snd(.57,()=>{fx('rise',{v:.7});F.dust(a.bx,a.bz,34,1.8)});s.at(.65,.75,k=>{h.position.y=-.75*(1-k)},E.out);s.snd(1.35,()=>{fx('chime',{v:.5});F.sparks(a.bx,.7,a.bz,40,[2,1.5,.6],1.3)});return s.hold(1.9)}
 export function unbuild(i){const s=new Scene(),L=HS[i]||[],p=at(i),h=HOT[i];if(h)s.at(0,.35,k=>{h.position.y=-.75*k},E.in);else if(L.length){const q=L.at(-1);s.at(0,.35,k=>{q.position.y=-.32*k;moved()},E.in)}s.snd(.05,()=>{fx('build',{v:.4,rate:.8});F.dust(p.bx,p.bz,14,1)});return s.hold(.45)}
 // ---------- cards ----------
-const DECK={x:-2.75,z:1.82},USED={x:2.75,z:1.82},UP={y:1.05,z:2.35};
 // lifts a card in front of the camera. face: the card to show, or null for a card that must stay face down
-export function draw(face,o={}){const s=new Scene(),c=X.cards[0],from=o.used?USED:DECK,q=o.used?1:-1,cx=q*2.35;c.keep=1;
+export function draw(face,o={}){const s=new Scene(),c=X.cards[0],UP=PL.UP,from=o.used?PL.USED:PL.DECK,cx=o.used?UP.b:UP.a;c.keep=1;
   s.cam(0,.5,{x:cx,y:UP.y,z:UP.z,r:.76,pitch:38,yaw:0});s.do(0,()=>setFace(c,face));s.snd(.3,()=>fx('card',{v:.7}));
   s.at(.25,.95,(k,r)=>{c.visible=true;c.position.set(lerp(from.x,cx,k),lerp(.25,UP.y,k)+.25*Math.sin(PI*r),lerp(from.z,UP.z,k));const a=lerp(-D90,-(38+(52*cam.flat))*PI/180,E.io(clamp(r*1.2)));c.rotation.set(a,face?PI*E.io(span(r,.12,.8)):0,.25*Math.sin(PI*r));c.scale.setScalar(lerp(2.1,2.0,k))},E.io);
   if(face){const bad=face.type==='crime'||['bill','repairs','caught','raid','treat','wrong'].includes(face.id);s.snd(.85,()=>{if(bad)fx('caught',{v:.35,rate:.9});else fx('chime',{v:.45});F.sparks(cx,1.1,UP.z+.1,26,bad?[2.2,.5,.3]:[2,1.5,.6],.9,{g:.5})})}return s.hold(o.hold??1.35)}
 // turns the held card over while its owner looks, and back again
 export function flipCard(face){const c=X.cards[0],s=new Scene();if(face)setFace(c,face);s.at(0,.16,k=>{c.rotation.y=face?PI*k:PI*(1-k)},E.io);if(!face)s.do(.16,()=>setFace(c,null));s.snd(0,()=>fx('card',{v:.4,rate:1.2}));return s}
-export function putAway(p){const c=X.cards[0],s=new Scene();if(!c.visible)return s;const a={...c.position},r0=c.scale.x,to=p?{x:p.x,y:.5,z:p.z}:{x:USED.x,y:.1,z:USED.z};s.at(0,.35,k=>{c.position.set(lerp(a.x,to.x,k),lerp(a.y,to.y,k),lerp(a.z,to.z,k));c.scale.setScalar(Math.max(.001,r0*(1-k)))},E.in);s.snd(0,()=>fx('whoosh',{v:.3}));return s.do(.35,()=>{c.visible=false;setFace(c,null)})}
+export function putAway(p){const c=X.cards[0],s=new Scene();if(!c.visible)return s;const a={...c.position},r0=c.scale.x,to=p?{x:p.x,y:.5,z:p.z}:{x:PL.USED.x,y:.1,z:PL.USED.z};s.at(0,.35,k=>{c.position.set(lerp(a.x,to.x,k),lerp(a.y,to.y,k),lerp(a.z,to.z,k));c.scale.setScalar(Math.max(.001,r0*(1-k)))},E.in);s.snd(0,()=>fx('whoosh',{v:.3}));return s.do(.35,()=>{c.visible=false;setFace(c,null)})}
 // a protection card rises over the one who plays it
 export function protect(p,face,o={}){const s=new Scene(),c=X.cards[0];c.keep=0;s.cam(0,.4,{x:p.x,y:.82,z:p.z,r:1.0,pitch:26,yaw:0});s.do(0,()=>setFace(c,face));s.at(.2,.5,k=>{c.visible=k>.02;c.position.set(p.x,.35+.62*k,p.z);c.rotation.set(-.35-cam.flat*1.1,PI*(2*k-1)+PI*0,0);c.rotation.y=PI*(1+2*(1-k));c.scale.setScalar(Math.max(.001,1.45*k))},E.out);s.snd(.3,()=>fx('card',{v:.6}));s.snd(.6,()=>{fx('snap',{v:.7});fx('chime',{v:.5,rate:.8});F.flash(p.x,.75,p.z,[.3,1.9,1.1],1.7,.5,.7);F.sparks(p.x,.8,p.z,34,[.5,2.2,1.3],1.5)});s.at(1.55,.3,k=>{c.scale.setScalar(Math.max(.001,1.45*(1-k)));c.position.y=.97-.5*k},E.in);return s.hold(1.85)}
 // ---------- the thief's hands ----------
@@ -160,3 +158,4 @@ export function win(L){const s=new Scene(),pd=X.podium,n=L.length;s.do(0,()=>{pd
   const CO=[[2.6,1.7,.6],[.6,1.8,2.6],[2.6,.5,.7],[.8,2.4,1.1],[2.2,.8,2.6]];for(let i=0;i<13;i++){const t=.5+i*.42,x=rnd(-2.6,2.6),z=rnd(-1.6,.8),y=rnd(1.5,2.9),c=CO[i%5];s.snd(t-.35,()=>F.glow.add({x,y:.1,z,vy:y/.35*1.15,dr:.6,s0:.06,s1:.02,a:1,l:.36,c:[2,1.6,1],f:5,in:.02}));s.snd(t,()=>{F.sparks(x,y,z,46,c,2.5,{g:.9,l:1.5,s:.055,dr:1.7});F.flash(x,y,z,c,1.7,.35,.7);fx('firework',{v:.45,rate:rnd(.85,1.2)});const l=G.flash[i%2];l.color.setRGB(...c.map(v=>v/2.6));l.position.set(x,y,z+1);l.intensity=26})}
   s.at(.5,6,(_,k)=>{for(const l of G.flash)l.intensity=k<1?l.intensity*.9:0});for(let i=0;i<4;i++)s.snd(.7+i*1.1,()=>F.rainNotes(15,0,2.2,2.6,2.8));for(let i=0;i<16;i++)s.snd(1+i*.25,()=>{const a=rnd(6.3);F.fly('coin',{x:0,y:.5,z:2.35},{x:Math.cos(a)*1.6,y:.05,z:2.35+Math.sin(a)*1.4},{d:.9,h:1.5})});return s.hold(6.6)}
 export const pause=d=>new Scene().hold(d);
+export{fly}from'./fly.js';

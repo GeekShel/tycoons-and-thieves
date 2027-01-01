@@ -1,0 +1,93 @@
+// The Sarawak table: forty spaces of river stone, the gold river map, the ironwood frame and the longhouse deck it stands on.
+import {lite,stdM,phyM,T,G,Q,mat} from '../gfx.js';
+import {icon,F1,F2,cardBack} from '../../pics.js';
+import {H,BAND,B,N,SIDE,C,DD,W,at,roundBox,oneTile} from '../board.js';
+const isCard=s=>s.type==='card',DECK='Make or Break';
+// a place on the gold map
+export const onMap=s=>({x:(s.lon-112.62)*1.27,z:-(s.lat-2.95)*1.27+.10});
+const shade=(h,k)=>{const c=new T.Color(h);c.multiplyScalar(k);return'#'+c.getHexString()};
+function pair(px){const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=px;b.width=b.height=px/2;return[a.getContext('2d'),b.getContext('2d')]}
+const wrap=(g,t,w)=>{const o=[];let l='';for(const x of t.split(' ')){const n=l?l+' '+x:x;if(l&&g.measureText(n).width>w){o.push(l);l=x}else l=n}o.push(l);return o};
+function paintTiles(){const px=Q[G.q].board;let u=px/(2*H);const[g,o]=pair(px),X=x=>(x+H)*u;g.fillStyle='#8a6a34';g.fillRect(0,0,px,px);
+  o.scale(.5,.5);o.fillStyle='rgb(255,112,0)';o.fillRect(0,0,px,px);const both=(col,met,fn)=>{g.fillStyle=g.strokeStyle=col;fn(g);if(met){o.fillStyle=o.strokeStyle=met;fn(o)}};
+  const GOLD='#d9a441',MET='rgb(255,80,190)',MATTE='rgb(255,140,0)',INK='#1f1a14',st=G.tex.stone.image,bk=G.tex.marbleblack.image;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const slab=(img,x,y,w,h,tint)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const s=u*3.1;g.translate(x+w/2,y+h/2);g.rotate((rnd()*4|0)*Math.PI/2);g.drawImage(img,-s/2+(rnd()-.5)*s*.4,-s/2+(rnd()-.5)*s*.4,s,s);if(tint){g.globalCompositeOperation='multiply';g.fillStyle=tint;g.fillRect(-s,-s,2*s,2*s)}g.restore()};
+  const txt=(t,x,y,z,font,col,met,al='center',w=600)=>both(col,met,k=>{k.font=(font===F2?w+' ':'')+z+'px '+font;k.textAlign=al;k.textBaseline='middle';k.fillText(t,x,y)});
+  const big=(t,w,one)=>{let z=u*.222;g.font=`600 ${z}px ${F2}`;const l=Math.max(...(one?[t]:t.split(' ')).map(x=>g.measureText(x).width));if(l>w)z*=w/l;g.font=`600 ${z}px ${F2}`;return z};
+  B.spaces.forEach((s,I)=>{const p=at(I),hor=p.side%2===0,w=(p.corner?C:hor?DD:W)*u,h=(p.corner?C:hor?W:DD)*u,x=X(p.x)-w/2,y=X(p.z)-h/2,b=BAND*u;
+    if(p.corner){const u0=u;u*=C/1.72;corner(s.type,x,y,w,h);u=u0;return}
+    const r=hor?{x:x+(p.side===0?0:b),y,w:w-b,h}:{x,y:y+(p.side===3?b:0),w,h:h-b},bx=hor?(p.side===0?x+w-b:x):x,by=hor?y:p.side===3?y:y+h-b,bw=hor?b:w,bh=hor?h:b,cx=r.x+r.w/2,cy=r.y+r.h/2;
+    if(isCard(s)){slab(bk,x,y,w,h,'#c9e0d4');const cX=x+w/2,cY=y+h/2,iz=u*(hor?.52:.62),oy=hor?-.15*u:-.24*u;both(GOLD,MET,k=>{k.lineWidth=u*.014;k.strokeRect(x+u*.075,y+u*.075,w-u*.15,h-u*.15)});icon(g,'crown',cX,cY+oy,iz,'#ffd27a');icon(o,'crown',cX,cY+oy,iz,MET);if(hor)txt(DECK,cX,cY+.30*u,u*.194,F1,'#ffe0a0',MET);else['Make','or Break'].forEach((t,i)=>txt(t,cX,cY+(.30+i*.24)*u,u*.212,F1,'#ffe0a0',MET));return}
+    slab(st,x,y,w,h);
+    if(s.type==='plot'){const col=B.cities[s.city].hex;g.fillStyle=col;g.fillRect(bx,by,bw,bh);const gr=hor?g.createLinearGradient(bx,0,bx+bw,0):g.createLinearGradient(0,by,0,by+bh);gr.addColorStop(0,'rgba(255,255,255,.16)');gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.20)');g.fillStyle=gr;g.fillRect(bx,by,bw,bh);o.fillStyle='rgb(255,110,0)';o.fillRect(bx,by,bw,bh);
+      both(GOLD,MET,k=>{const t=u*.022;hor?k.fillRect(p.side===0?bx-t/2:bx+bw-t/2,by,t,bh):k.fillRect(bx,p.side===3?by+bh-t/2:by-t/2,bw,t)});
+      g.save();g.globalAlpha=.80;const Z=hor?big(s.name,r.w*.95,g.measureText&&s.name.length<16):big(s.name,r.w*.93),L=wrap(g,s.name,r.w*.97),yy=cy+(hor?.105:.13)*u-(L.length-1)*Z*.5;icon(g,s.name,cx,cy-(hor?.235:.34)*u,u*(hor?.44:.56),shade(col,.42));g.restore();
+      L.forEach((t,i)=>txt(t,cx,yy+i*Z*.98,Z,F2,INK,MATTE));txt('RM'+s.price,cx,cy+(hor?.36:.48)*u,u*.19,F2,INK,MATTE,'center',700)}
+    else{const ty=s.type==='transport'?'#26353a':'#1f4f47';icon(g,s.name,x+w/2,y+h/2-(hor?.16:.26)*u,u*(hor?.58:.70),ty);icon(o,s.name,x+w/2,y+h/2-(hor?.16:.26)*u,u*(hor?.58:.70),MATTE);const Z=big(s.name,w*.93,hor),L=hor?[s.name]:wrap(g,s.name,w*.93),y0=y+h/2+(hor?.20:L.length>2?.14:.24)*u;L.forEach((t,i)=>txt(t,x+w/2,y0+i*Z*.98,Z,F2,INK,MATTE));txt('RM'+s.price,x+w/2,y+h/2+(hor?.40:.66)*u,u*.18,F2,INK,MATTE,'center',700)}
+  });
+  function corner(k,x,y,w,h){const cx=x+w/2,cy=y+h/2,tint=(a,b)=>{const gr=g.createRadialGradient(cx,cy,0,cx,cy,w*.7);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(x,y,w,h)};
+    if(k==='start'){slab(st,x,y,w,h);tint('rgba(18,104,84,.95)','rgba(6,52,44,.98)');for(let i=0;i<4;i++)both('rgba(217,164,65,.6)','rgb(255,90,190)',q=>{q.lineWidth=u*.010;q.beginPath();q.arc(cx,cy,u*(.60+.055*i),0,7);q.stroke()});icon(g,'Start',cx,cy-u*.14,u*.70,GOLD);icon(o,'Start',cx,cy-u*.14,u*.70,MET);txt('Start',cx,cy+u*.42,u*.34,F1,GOLD,MET);frame(x,y,w,h)}
+    else if(k==='jail'){slab(st,x,y,w,h);g.fillStyle='rgba(96,110,104,.45)';g.fillRect(x+u*.58,y+u*.58,w-u*.58,h-u*.58);txt('Just visiting',x+u*1.12,y+u*.30,u*.25,F2,INK,MATTE);for(const k of[g,o]){k.save();k.translate(x+u*.30,y+u*1.12);k.rotate(-Math.PI/2)}txt('Just visiting',0,0,u*.25,F2,INK,MATTE);g.restore();o.restore();frame(x,y,w,h)}
+    else if(k==='safe'){slab(st,x,y,w,h,'#dcecdc');icon(g,'ruai',cx,cy-u*.20,u*.94,'#3c2a1c');icon(o,'ruai',cx,cy-u*.20,u*.94,MATTE);txt('The Ruai',cx,cy+u*.44,u*.32,F1,'#3c2a1c',MATTE);txt('Safe house',cx,cy+u*.66,u*.17,F2,'#3c2a1c',MATTE);frame(x,y,w,h)}
+    else{slab(bk,x,y,w,h);g.fillStyle='rgba(16,34,92,.72)';g.fillRect(x,y,w/2,h);g.fillStyle='rgba(148,14,30,.78)';g.fillRect(x+w/2,y,w/2,h);icon(g,'siren',cx,cy-u*.16,u*.76,GOLD);icon(o,'siren',cx,cy-u*.16,u*.76,MET);txt('Busted!',cx,cy+u*.48,u*.36,F1,GOLD,MET);frame(x,y,w,h)}}
+  function frame(x,y,w,h){both(GOLD,MET,k=>{k.lineWidth=u*.016;k.strokeRect(x+u*.085,y+u*.085,w-u*.17,h-u*.17)})}
+  return[g.canvas,o.canvas]}
+const ct=(c,srgb,flip=true)=>{const t=new T.CanvasTexture(c);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=12;t.flipY=flip;return t};
+const MID=H-1.6;
+function paintMiddle(){const px=Q[G.q].board/2,[g,o]=pair(px),u=px/(2*MID),c=px/2;g.drawImage(G.tex.mid_c.image,0,0,px,px);o.drawImage(G.tex.mid_o.image,0,0,px/2,px/2);o.scale(.5,.5);const GO='#f2c263',ME='rgb(255,92,180)',both=(a,f)=>{g.save();g.globalAlpha=a;g.fillStyle=g.strokeStyle=GO;f(g);g.restore();o.save();o.globalAlpha=a;o.fillStyle=o.strokeStyle=ME;f(o);o.restore()};
+  both(1,k=>{k.lineWidth=u*.028;k.strokeRect(u*.13,u*.13,px-u*.26,px-u*.26);k.lineWidth=u*.010;k.strokeRect(u*.205,u*.205,px-u*.41,px-u*.41)});
+  both(1,k=>{k.textAlign='left';k.textBaseline='alphabetic';k.font=`${u*1.12}px ${F1}`;k.fillText('Tycoons',c-u*3.92,c-u*2.88);k.fillText('& Thieves',c-u*3.92,c-u*1.86);k.font=`600 ${u*.46}px ${F2}`;k.fillText('Sarawak',c-u*3.88,c-u*1.24)});both(.92,k=>{k.textAlign='left';k.font=`500 ${u*.27}px ${F2}`;k.fillText('Buy it. Build it. Steal it.',c-u*2.30,c-u*1.24)});
+  for(const[x,n]of[[2.02,DECK],[3.42,'Used cards']])both(.95,k=>{k.lineWidth=u*.012;const w=u*1.16,h=u*1.60,X=c+x*u-w/2,Y=c+u*2.10;k.strokeRect(X,Y,w,h);k.font=`${u*.22}px ${F1}`;k.textAlign='center';k.textBaseline='middle';if(n!==DECK)k.fillText(n,c+x*u,Y-u*.17)});
+  return[g.canvas,o.canvas]}
+// what stands on this table, in the form that the rest of the game asks for
+const barIn=S=>(w,h,d,x,y,z,m,r=.008)=>{const e=new T.Mesh(roundBox(w,h,d,r),m);e.position.set(x,y,z);e.castShadow=e.receiveShadow=true;S.add(e);return e};
+export const out={own:true,tiles:[],pull(){}};let own=null;
+export function buildBoard(){const S=G.root,bar=barIn(S),rep=(n,x,y=x)=>{const t=G.tex[n].clone();t.repeat.set(x,y);t.needsUpdate=true;return t};
+  // the longhouse deck
+  const tm=stdM({map:G.tex.deck,normalMap:G.tex.deck_n,normalScale:new T.Vector2(.8,.8),roughnessMap:G.tex.deck_r,roughness:1,color:'#cdb8a2',envMapIntensity:.7});tm.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <opaque_fragment>','{float d=length(vWp.xz-vec2(-1.,.5));outgoingLight*=mix(.55,1.,smoothstep(22.,8.,d));float e=max(abs(vWp.x),abs(vWp.z))-6.30;outgoingLight*=mix(.42,1.,smoothstep(-.05,.75,e));diffuseColor.a=1.;}\n#include <opaque_fragment>')};
+  const tg=new T.PlaneGeometry(44,44);tg.rotateX(-Math.PI/2);const tu=tg.attributes.uv,tp=tg.attributes.position;for(let i=0;i<tu.count;i++)tu.setXY(i,tp.getX(i)/9.4+.37,tp.getZ(i)/9.4+.13);const table=new T.Mesh(tg,tm);table.position.y=-.36;table.receiveShadow=true;S.add(table);
+  // ironwood frame, with a river line of our own let into it
+  const fr=.36,fm=phyM({map:G.tex.iron,normalMap:G.tex.iron_n,normalScale:new T.Vector2(.5,.5),color:'#ffffff',roughness:.42,clearcoat:.35,clearcoatRoughness:.3});const br=mat('brass');
+  for(let k=0;k<4;k++){const L=2*H+fr*2,sh=new T.Shape();sh.moveTo(-L/2,0);sh.lineTo(L/2,0);sh.lineTo(L/2-fr,-fr);sh.lineTo(-L/2+fr,-fr);const g=new T.ExtrudeGeometry(sh,{depth:.36,bevelEnabled:true,bevelSize:.035,bevelThickness:.035,bevelSegments:4});g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.20+k*.3,uv.getY(i)*.55+k*.17);g.translate(0,-.345,-H-fr);const me=new T.Mesh(g,fm);me.rotation.y=k*Math.PI/2;me.castShadow=me.receiveShadow=true;S.add(me);
+    const n=420,P=[],I=[],Nn=[],LL=2*H-.1;for(let i=0;i<=n;i++){const t=i/n,x=(t-.5)*LL,f=Math.PI*2*t*24,y=Math.sin(f)*.052,q=Math.cos(f)*.052*Math.PI*48/LL,l=Math.hypot(1,q)*1;for(const e of[-1,1]){P.push(x-e*.010*q/l,.0515,-H-fr/2+y+e*.010/l);Nn.push(0,1,0)}if(i)I.push(2*i-2,2*i-1,2*i,2*i,2*i-1,2*i+1)}const w=new T.BufferGeometry();w.setAttribute('position',new T.Float32BufferAttribute(P,3));w.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));w.setIndex(I);const wm=new T.Mesh(w,br);wm.rotation.y=k*Math.PI/2;wm.receiveShadow=true;S.add(wm)}
+  for(const s of[-1,1]){bar(2*H+.07,.05,.04,0,.0,s*(H+.035),br);bar(.04,.05,2*H+.07,s*(H+.035),0,0,br);for(const q of[-1,1]){const e=new T.Mesh(new T.CylinderGeometry(.12,.13,.05,28),br);e.position.set(s*(H+.19),.058,q*(H+.19));e.castShadow=true;S.add(e)}}
+  const bed=new T.Mesh(new T.PlaneGeometry(2*H,2*H).rotateX(-Math.PI/2),br);bed.position.y=-.032;bed.receiveShadow=true;S.add(bed);
+  // the cards
+  const bk=stdM({map:ct(cardBack(Q[G.q].phys?512:256,DECK,'sarawak'),true),roughness:.5}),ed=stdM({color:'#efe6d2',roughness:.8}),dk=out.deck=new T.Group();if(lite()){const e=new T.Mesh(new T.BoxGeometry(.98,.214,1.39),ed),q=new T.Mesh(new T.PlaneGeometry(.98,1.39).rotateX(-Math.PI/2),bk);e.position.y=.107;q.position.y=.2155;e.castShadow=true;dk.add(e,q)}else for(let i=0;i<12;i++){const e=new T.Mesh(new T.BoxGeometry(.98,.0175,1.39),[ed,ed,bk,ed,ed,ed]);e.position.set(Math.sin(i*2.3)*.012,.009+i*.018,Math.cos(i*1.7)*.012);e.rotation.y=Math.sin(i*3.1)*.018;e.castShadow=e.receiveShadow=true;dk.add(e)}dk.position.set(2.02,-.012,2.90);S.add(dk);
+  // on the deck: a glass of three-layer tea and a plate of kek lapis
+  out.tea=makeTea();out.tea.position.set(-8.0,-.36,-2.4);S.add(out.tea);
+  const plate=new T.Group(),pm=mat('porcelain'),L=new T.Mesh(new T.LatheGeometry([[0,.02],[.72,.02],[.80,.03],[1.12,.12],[1.15,.125],[1.14,.10],[.82,0],[0,0]].map(p=>new T.Vector2(...p)),56),pm);L.castShadow=L.receiveShadow=true;plate.add(L);const cc=document.createElement('canvas');cc.width=256;cc.height=256;const k=cc.getContext('2d');for(let i=0;i<14;i++){k.fillStyle=['#7d2f1b','#e8b43c','#2f7a45','#e8b43c','#b9385a','#e8b43c'][i%6];k.fillRect(0,i*18.3,256,18.6);k.fillStyle='rgba(60,20,8,.35)';k.fillRect(0,i*18.3,256,2)}for(let i=0;i<2600;i++){k.fillStyle=`rgba(${Math.random()<.5?'255,240,200':'60,20,0'},.12)`;k.fillRect(Math.random()*256,Math.random()*256,2,2)}
+  const kt=new T.CanvasTexture(cc);kt.colorSpace=T.SRGBColorSpace;const km=stdM({map:kt,roughness:.75}),kn=stdM({color:'#8a4a22',roughness:.7});for(const[x,z,r,y]of[[-.30,.05,.25,0],[.10,-.10,.1,0],[.42,.18,-.2,0]]){const e=new T.Mesh(new T.BoxGeometry(.26,.44,.80),[km,km,kn,kn,km,km]);e.position.set(x,.25+y,z);e.rotation.y=r;e.castShadow=e.receiveShadow=true;plate.add(e)}plate.position.set(7.85,-.36,-1.2);plate.rotation.y=.5;S.add(plate);
+  buildSpaces();return out}
+export function dropSpaces(){if(!own)return;own.traverse(e=>{if(e.isMesh)e.geometry.dispose()});for(const m of[out.tileMat,out.midMat]){m.map.dispose();m.roughnessMap?.dispose();m.dispose()}own.removeFromParent();own=null}
+export function buildSpaces(){dropSpaces();const S=own=new T.Group();G.root.add(S);const br=mat('brass'),bar=barIn(S);
+  const[a,b]=paintTiles(),ta=ct(a,true,false),tb=ct(b,false,false),tl=phyM({map:ta,roughnessMap:tb,metalnessMap:tb,roughness:1,metalness:1,clearcoat:.08,clearcoatRoughness:.3,envMapIntensity:.7}),gs=[],gap=.022;
+  B.spaces.forEach((s,I)=>{const p=at(I),hor=p.side%2===0,w=(p.corner?C:hor?DD:W)-gap,d=(p.corner?C:hor?W:DD)-gap,g=roundBox(w,.05,d,.010,2),ps=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<ps.count;i++)uv.setXY(i,(ps.getX(i)+p.x+H)/(2*H),(ps.getZ(i)+p.z+H)/(2*H));const e=new T.Mesh(g,tl);e.position.set(p.x,-.05,p.z);e.receiveShadow=true;S.add(e);gs[I]=e});out.tiles=gs;out.tileMat=tl;out.pull=()=>{};if(lite())oneTile(S,gs,tl,out);
+  const[c,d]=paintMiddle(),nm=G.tex.mid_n,mm=phyM({map:ct(c,true,false),roughnessMap:ct(d,false,false),metalnessMap:null,roughness:1,metalness:1,normalMap:nm,normalScale:new T.Vector2(1.15,1.15),clearcoat:.12,clearcoatRoughness:.2,envMapIntensity:.85});if(!lite())mm.metalnessMap=mm.roughnessMap;out.midMat=mm;const mg=new T.PlaneGeometry(2*MID-.03,2*MID-.03,1,1).rotateX(-Math.PI/2),mu=mg.attributes.uv,mp=mg.attributes.position;for(let i=0;i<mu.count;i++)mu.setXY(i,mp.getX(i)/(2*MID)+.5,mp.getZ(i)/(2*MID)+.5);const mid=new T.Mesh(mg,mm);mid.position.y=-.012;mid.receiveShadow=true;S.add(mid);out.mid=mid;
+  for(const s of[-1,1]){bar(2*MID+.03,.035,.03,0,-.025,s*MID,br,.006);bar(.03,.035,2*MID+.03,s*MID,-.025,0,br,.006)}}
+
+// Three-layer tea: dark palm sugar at the bottom, evaporated milk in the middle, tea on top, in a tall clear glass with ice.
+function makeTea(){const g=new T.Group(),add=(ge,m,sh=1)=>{const e=new T.Mesh(ge,m);e.castShadow=!!sh;e.receiveShadow=!!sh;g.add(e);return e},rad=y=>.455+.100*y,HT=2.02,FL=1.74,rim=y=>rad(y)-.016;
+  const c=document.createElement('canvas');c.width=512;c.height=512;const k=c.getContext('2d'),b=k.createLinearGradient(0,512,0,0);for(const[a,q]of[[0,'#1d0a04'],[.17,'#3a1507'],[.225,'#7a3a16'],[.27,'#d9ab74'],[.31,'#f5e6c8'],[.50,'#f7e9cd'],[.56,'#e8bd8a'],[.64,'#c8743a'],[.78,'#a94e1e'],[1,'#93390f']])b.addColorStop(a,q);k.fillStyle=b;k.fillRect(0,0,512,512);
+  // the layers run into each other a little, as they do in a real glass
+  const d=k.getImageData(0,0,512,512),o=new Uint8ClampedArray(d.data);for(let x=0;x<512;x++){const u=x/512*Math.PI*2,sh=5*Math.sin(u*2+1)+4*Math.sin(u*5+.4)+2.5*Math.sin(u*11)+1.5*Math.sin(u*23+2);for(let y=0;y<512;y++){const w=y<250?2.2:1,z=Math.min(511,Math.max(0,Math.round(y+sh*w+3*Math.sin(u*9+y*.05))));for(let i=0;i<3;i++)d.data[(y*512+x)*4+i]=o[(z*512+x)*4+i]}}k.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.anisotropy=8;
+  const P=[];for(let i=0;i<=16;i++){const y=.13+(FL-.13)*i/16;P.push(new T.Vector2(rim(y),y))}add(new T.LatheGeometry(P,48),stdM({map:t,roughness:.32,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.10}));
+  const top=add(new T.CircleGeometry(rim(FL),48).rotateX(-Math.PI/2),stdM({color:'#a34a1b',roughness:.12,envMapIntensity:1.2}));top.position.y=FL;
+  const ice=stdM({color:'#f3e6d8',roughness:.10,transparent:true,opacity:.44,envMapIntensity:1.7,depthWrite:false});for(const[x,y,z,a,e]of[[-.24,.05,.10,.4,.25],[.16,.07,.24,1.1,-.3],[.10,.04,-.24,.2,.5],[-.22,.02,-.24,.9,-.2]]){const m=add(roundBox(.30,.28,.30,.05,3),ice);m.position.set(x,FL-.16+y,z);m.rotation.set(e,a,e*.6);m.renderOrder=2}
+  // the glass: a clear wall with a thick foot and a bright rim
+  const wall=[[0,.0],[rad(0)-.03,0],[rad(0),.03]];for(let i=1;i<=14;i++){const y=.03+(HT-.03)*i/14;wall.push([rad(y),y])}const gm=phyM({color:'#eaf6f4',roughness:.03,transparent:true,opacity:.17,envMapIntensity:2.6,depthWrite:false,clearcoat:1,clearcoatRoughness:.02,side:T.DoubleSide}),gl=add(new T.LatheGeometry(wall.map(p=>new T.Vector2(...p)),56),gm,0);gl.renderOrder=3;
+  const edge=stdM({color:'#ffffff',roughness:.05,transparent:true,opacity:.45,envMapIntensity:2.2});for(const[y,r]of[[HT,.016],[.10,.030],[.018,.020]]){const e=add(new T.TorusGeometry(rad(y)-.012,r,10,56).rotateX(Math.PI/2),edge,0);e.position.y=y;e.renderOrder=4}
+  const sp=add(new T.CylinderGeometry(.020,.020,1.5,10),mat('steel'));sp.position.set(.27,1.98,-.22);sp.rotation.set(.22,0,-.24);
+  const co=add(new T.CylinderGeometry(.80,.82,.045,56),mat('wood'));co.position.y=-.005;g.children.forEach(e=>{if(e!==co)e.position.y+=.022});return g}
+// what stands on it for the whole game: the bank in the White Rajahs' style, and the old fort that is the jail
+import {thing,mark} from './town.js';
+const sign=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
+export const FORT={y:.355};
+export function furnish(){const S=G.root,b=thing('bank');b.scale.setScalar(1.12);b.position.set(-1.9,-.01,3.30);const s=new T.Mesh(new T.PlaneGeometry(.270,.029),stdM({map:sign(1080,116,g=>{g.fillStyle='#1f5a47';g.fillRect(0,0,1080,116);g.strokeStyle='#e9c162';g.lineWidth=6;g.strokeRect(8,8,1064,100);g.fillStyle='#ffd985';g.font='82px '+F1;g.textAlign='center';g.textBaseline='middle';g.letterSpacing='14px';g.fillText('City Bank',547,62)}),roughness:.5}));s.position.set(0,.370,.2672);b.add(s);S.add(b);
+  const f=mark('fort'),j=at(10);f.position.set(j.x+.28,0,j.z+.28);f.scale.setScalar(.80);S.add(f);FORT.x=f.position.x;FORT.z=f.position.z;
+  Object.assign(out,{house:()=>thing('house'),hotel(){const g=thing('lodge');g.base=.97;g.scale.setScalar(.97);return g},
+    // how far apart and how large the Rumah are when there are one, two, three or four of them
+    fits:{1:[0,.95],2:[.46,.85],3:[.32,.74],4:[.24,.57],5:[0,1]},shut:'Closed for now',door:null,
+    // prisoners stand on top of the fort
+    seat(p,n,i){const k=n>1?.40:.64,[x,z]=n>1?[[-.13,.13],[.13,.13],[-.13,-.10],[.13,-.10],[0,.02],[0,-.2]][i]:[0,0];return{x:FORT.x+x,z:FORT.z+z,y:FORT.y,k,yaw:p.face??.25}}})}
+export const signTex=sign;
