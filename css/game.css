@@ -123,3 +123,4 @@ input{font:600 17px Barlow,sans-serif;color:var(--ivory);background:var(--deep);
 .sliding{overflow:hidden}.mine1{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.mine1 div{display:grid;justify-items:center;gap:6px;font-size:22px}.mine1 img{width:min(46vw,200px);aspect-ratio:1;border-radius:24px;object-fit:cover}
 @media(orientation:landscape) and (max-height:560px){.words{position:relative}.words .sign{position:absolute;left:0;top:16px;width:66px;height:66px}.words .sign~h1{padding-left:64px;font-size:clamp(34px,10.5dvh,50px)}.words .sign~.tag{padding-left:64px}}
 [data-theme=sarawak] .c u{max-width:calc(100% - 1.5cqw)}
+[data-theme=sarawak] .c.s0 .in{padding-left:1.2cqw}[data-theme=sarawak] .c.s2 .in{padding-right:1.2cqw}[data-theme=sarawak] .c.s0 b,[data-theme=sarawak] .c.s2 b{transform:scaleX(.9)}

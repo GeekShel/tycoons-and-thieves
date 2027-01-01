@@ -1,6 +1,6 @@
 /* Tycoons & Thieves: keeps the whole game on the phone, so it opens with no internet and never mixes two versions.
    The list of files is written by tools/release.mjs. Only files that changed are downloaded again. */
-const VERSION = "2.0.0", FILES = {
+const VERSION = "2.0.1", FILES = {
   "audio/build.mp3": "1e0f6d8e4ff3",
   "audio/card.mp3": "14c7494e1384",
   "audio/cash.mp3": "c8ffa475768a",
@@ -68,7 +68,7 @@ const VERSION = "2.0.0", FILES = {
   "audio/van.mp3": "640faa9227fe",
   "audio/whoosh.mp3": "e13a630fe120",
   "audio/yacht.mp3": "0f42cd4713f0",
-  "css/game.css": "2179338c709c",
+  "css/game.css": "00d90ac2d883",
   "fonts/abril.woff2": "f689b22f0b97",
   "fonts/barlow500.woff2": "2bb52fb4fc06",
   "fonts/barlow600.woff2": "87bea23eaaae",
@@ -93,7 +93,7 @@ const VERSION = "2.0.0", FILES = {
   "img/skyscraper.webp": "095b65a920e7",
   "img/van.webp": "01baf9ec8937",
   "img/yacht.webp": "3e0f85d73c73",
-  "js/app.js": "47948616ccc2",
+  "js/app.js": "3ba1e95bdbc8",
   "js/board.js": "19225482cf1d",
   "js/computer.js": "a8c2639cbd64",
   "js/deal.js": "f66d7986b5f4",
